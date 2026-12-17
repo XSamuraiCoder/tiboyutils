@@ -20,7 +20,6 @@ for bx, by in [(20, 19), (17, 22)]:
 # key rows
 for y in (26,):
     for x in range(9, 23, 4): d.rectangle([x, y, x + 2, y + 1], fill=(200, 208, 200, 255))
-im.save('assets/icon-32.png')
 im.resize((512, 512), Image.NEAREST).save('assets/icon.png')
 
 # Favicon: drawn separately at 16x16, since shrinking the 32x32 art blurs it in a browser tab.
@@ -45,6 +44,4 @@ fav = Image.new('RGBA', (16, 16))
 for y, row in enumerate(ART):
     assert len(row) == 16, (y, row)
     for x, ch in enumerate(row): fav.putpixel((x, y), PAL[ch])
-fav.save('assets/favicon-16.png')
-fav.resize((32, 32), Image.NEAREST).save('favicon.ico', sizes=[(16, 16), (32, 32)])
-fav.resize((256, 256), Image.NEAREST).save('assets/favicon-preview.png')
+fav.save('assets/favicon-16.png')   # embedded in src/app.html as a data URI
