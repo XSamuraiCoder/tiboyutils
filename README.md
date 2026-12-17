@@ -35,6 +35,13 @@ On the Calculator tab, **Load from calculator** / **Send to calculator** move a 
 
 Save RAM is stored every 2 seconds, and a resume point when the page is hidden or closed. If a game that is on your calculator has progress the calculator does not have, the page asks to send it when you switch games and at your next visit. On close it can only raise the browser's own "Leave site?" prompt; if you stay, the page's question follows. It also warns while a transfer is running.
 
+## Getting around
+
+- **Ctrl+K** opens a search box for games and actions (play, save or load state, connect, back up saves, switch the calculator, panels, tabs).
+- **[** and **]** hide or show the library and the side panel.
+- Click a section heading to fold it; **?** next to the tabs shows the longer explanations.
+- The library has a search box, and marks games that are on the calculator or have progress it does not have yet.
+
 ## Calculator tab
 
 - **Tabs:** Game (cartridge info and packaging), Saves, Calculator, Settings (keys and the debug tools).
