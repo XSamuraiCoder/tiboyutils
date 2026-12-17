@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tiboyutils</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABWElEQVR4nGNgGGDAiE9SRELsPzUsefPiFU57cEqISIj9dwrxo4b9DPvWbMLpCBZCmu9du0WR5e9evcErT9ABD67doMgBfCIilDmAgYGBoX3JT7Isr4xhJ6iGiSyTqQio6oCpyxRJ1kNUFCCDkhoEu6cF0/KpyxQZsqPuE20eSSEAsxxmMbJjYJaSYjnJDkB3CDog1XKSHQDzOTpNCSA5CpAtxxUSpACiEiGyReiW4nMEK7UcoKilyBDtdZ9h6TZENiOG35lD2GyiowDZcHL4uABRIfBk2zOiDCMHEHSAgpYGRRYQqg0HvC4guiiGVcuEQmSHTgTDjUOnGBgYGBgKhO4RNJfqIQCznFhAcoOE2JCgmgOIAaQGO0kOgPkUn89JDXZkMHRyAb44JzXYSXbAlL4uODunqIwkflRMEl6zBzwKCPaMqNEx+fTmDfk9I0JlOaVgwDunAw4AdYGEo5W8eW4AAAAASUVORK5CYII=">
+<style>
+  :root { color-scheme: light dark; --bg:#f4f4f2; --panel:#fff; --fg:#1c1c1a; --mut:#686862; --line:#d8d8d2; --acc:#1f6f4a; --acc-fg:#fff; --bad:#b3261e; --warn:#8a5a00; --ok:#1f6f4a; --hl:#fff3c4; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#151614; --panel:#1e1f1d; --fg:#e8e8e2; --mut:#9a9a92; --line:#34352f; --acc:#6fbf94; --acc-fg:#0d150f; --bad:#f28b82; --warn:#e0b050; --ok:#6fbf94; --hl:#4a4020; } }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  html, body { height:100%; margin:0; }
+  body { font:13px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  button, select, input { font:inherit; color:inherit; }
+  button { padding:4px 10px; border:1px solid var(--line); border-radius:4px; background:var(--panel); cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--acc); } button:disabled { opacity:.4; cursor:default; }
+  button.pri { background:var(--acc); border-color:var(--acc); color:var(--acc-fg); }
+  select, input[type=text], input[type=number] { padding:3px 6px; border:1px solid var(--line); border-radius:4px; background:var(--panel); }
+  input[type=text], input[type=number] { min-width:0; }
+  code, .mono, pre { font-family:ui-monospace, Menlo, Consolas, monospace; font-size:12px; }
+  .mut { color:var(--mut); } .bad { color:var(--bad); } .warn { color:var(--warn); } .ok { color:var(--ok); }
+  kbd { border:1px solid var(--line); border-bottom-width:2px; border-radius:3px; padding:0 4px; font-size:11px; }
+
+  #app { height:100%; display:grid; grid-template-columns:230px minmax(0,1fr) 420px; grid-template-rows:auto minmax(0,1fr) auto; }
+  #top { grid-column:1/-1; display:flex; align-items:center; gap:12px; padding:6px 12px; border-bottom:1px solid var(--line); background:var(--panel); }
+  .brand { font-size:14px; } #gameName { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .spacer { flex:1; }
+  #lib { border-right:1px solid var(--line); background:var(--panel); overflow:auto; padding:8px; }
+  #lib h2, #inspector h2 { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--mut); margin:2px 4px 6px; font-weight:600; }
+  #libList { list-style:none; margin:0; padding:0; }
+  #libList li { display:flex; align-items:center; gap:6px; padding:6px; border-radius:4px; cursor:pointer; border:1px solid transparent; }
+  #libList li:hover { background:var(--bg); } #libList li.sel { border-color:var(--acc); background:var(--bg); }
+  #libList .t { flex:1; min-width:0; } #libList .t b { display:block; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #libList .t span { color:var(--mut); font-size:11px; }
+  #libList .x { border:0; background:none; color:var(--mut); padding:0 4px; } #libList .x:hover { color:var(--bad); }
+  #libEmpty { color:var(--mut); padding:4px; }
+  #player { display:flex; flex-direction:column; min-width:0; min-height:0; }
+  #view { flex:1 1 0; min-height:200px; background:#0e0e0d; position:relative; overflow:hidden; }
+  #screen { width:var(--cw,160px) !important; height:var(--ch,144px) !important; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); display:block; image-rendering:pixelated; background:#000; }   /* out of flow so Fit never feeds back into the view's size */ #screen.smooth { image-rendering:auto; }
+  #viewMsg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#cfcfc8; text-align:center; padding:16px; font-size:14px; pointer-events:none; text-shadow:0 1px 3px #000; }
+  #toolbar { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; padding:6px 10px; border-top:1px solid var(--line); background:var(--panel); }
+  #toolbar .grp { display:flex; align-items:center; gap:4px; } #toolbar label { color:var(--mut); } #toolbar input[type=range] { width:80px; }
+  #stat { margin-left:auto; color:var(--mut); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  #padRow { display:flex; justify-content:space-between; align-items:center; padding:10px 18px; background:var(--panel); border-top:1px solid var(--line); touch-action:none; user-select:none; -webkit-user-select:none; }
+  #dpadG { display:grid; grid-template-columns:repeat(3,44px); grid-template-rows:repeat(3,44px); gap:2px; } #dpadG .e { visibility:hidden; }
+  .pb { height:44px; display:flex; align-items:center; justify-content:center; border:1px solid var(--line); border-radius:6px; background:var(--bg); font-weight:600; touch-action:none; cursor:pointer; }
+  .pb.on, .pb:active { background:var(--acc); color:var(--acc-fg); border-color:var(--acc); } #abG { display:flex; gap:10px; } #abG .pb { width:54px; border-radius:50%; height:54px; } #ssG { display:flex; gap:8px; } #ssG .pb { width:70px; height:32px; font-size:11px; }
+  #inspector { border-left:1px solid var(--line); background:var(--panel); display:flex; flex-direction:column; min-height:0; }
+  #tabs { display:flex; border-bottom:1px solid var(--line); } #tabs button { flex:1; border:0; border-bottom:2px solid transparent; border-radius:0; background:none; padding:8px 4px; color:var(--mut); }
+  #tabs button[aria-selected=true] { color:var(--fg); border-bottom-color:var(--acc); } #panes { flex:1; overflow:auto; padding:12px; }
+  dialog#romCfg { border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--fg); padding:16px 18px; width:min(540px,94vw); }
+  dialog#romCfg::backdrop { background:rgba(0,0,0,.45); }
+  #romCfg h2 { margin:0 0 2px; font-size:15px; } #romCfg .field { grid-template-columns:140px 1fr; } #romCfg .sum { margin:8px 0; padding:8px; border:1px solid var(--line); border-radius:4px; background:var(--bg); }
+  #romCfg .row.end { justify-content:flex-end; margin-top:12px; } #romCfg label.chk { display:block; margin:4px 0; }
+  .group > .pane + .pane { border-top:1px solid var(--line, #3334); padding-top:12px; margin-top:4px; }
+  .pane > section { margin-bottom:16px; } .pane h3 { font-size:12px; margin:0 0 6px; }
+  table.kv { border-collapse:collapse; width:100%; } table.kv td { padding:2px 0; vertical-align:top; } table.kv td:first-child { color:var(--mut); width:42%; padding-right:8px; }
+  table.grid { border-collapse:collapse; width:100%; } table.grid th, table.grid td { text-align:left; padding:3px 6px 3px 0; border-bottom:1px solid var(--line); font-weight:normal; } table.grid th { color:var(--mut); font-size:11px; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .issues { list-style:none; margin:0; padding:0; } .issues li { padding:3px 0 3px 18px; position:relative; } .issues li::before { position:absolute; left:0; font-weight:700; }
+  .issues .ok::before { content:'✓'; } .issues .info::before { content:'i'; color:var(--mut); } .issues .warn::before { content:'!'; } .issues .err::before { content:'✕'; } .issues .err { color:var(--bad); }
+  .row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:6px 0; } .field { display:grid; grid-template-columns:90px 1fr; gap:4px 8px; align-items:center; margin:4px 0; } .field input[type=text] { width:100%; }
+  .field .msg { grid-column:2; font-size:12px; min-height:0; }
+  .pagemap { display:flex; flex-wrap:wrap; gap:2px; margin:6px 0; } .pg { width:11px; height:14px; border:1px solid var(--line); position:relative; background:var(--bg); overflow:hidden; } .pg i { position:absolute; left:0; right:0; bottom:0; display:block; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:5px; }
+  .drop { border:1.5px dashed var(--line); border-radius:6px; padding:10px; text-align:center; color:var(--mut); } .drop.over, body.dragging #view { outline:2px dashed var(--acc); outline-offset:-4px; }
+  .banner { background:var(--hl); border-radius:4px; padding:6px 8px; margin:6px 0; }
+  #regs { display:grid; grid-template-columns:repeat(4,1fr); gap:2px 8px; } #regs div { display:flex; justify-content:space-between; border-bottom:1px solid var(--line); } #regs span { color:var(--mut); }
+  #hex { margin:6px 0 0; padding:6px; background:var(--bg); border:1px solid var(--line); border-radius:4px; overflow:auto; white-space:pre; line-height:1.35; } #hex b { color:var(--acc); background:var(--hl); font-weight:600; } #hex .a { color:var(--mut); }
+  #tiles { width:256px; image-rendering:pixelated; border:1px solid var(--line); background:#fff; display:block; margin-top:6px; }
+  .keyrow { display:flex; align-items:center; gap:6px; padding:3px 0; border-bottom:1px solid var(--line); } .keyrow .n { width:60px; } .keyrow .ks { flex:1; display:flex; flex-wrap:wrap; gap:4px; }
+  .keyrow kbd { cursor:pointer; } .keyrow kbd:hover { border-color:var(--bad); }
+  #status { grid-column:1/-1; border-top:1px solid var(--line); background:var(--panel); padding:3px 12px; display:flex; gap:10px; align-items:center; position:relative; min-height:26px; }
+  #statusText { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #status[data-kind=err] #statusText { color:var(--bad); } #status[data-kind=ok] #statusText { color:var(--ok); } #status[data-kind=warn] #statusText { color:var(--warn); }
+  #log { position:absolute; left:0; right:0; bottom:100%; max-height:40vh; overflow:auto; margin:0; padding:6px 12px; list-style:none; background:var(--panel); border-top:1px solid var(--line); } #log li { padding:1px 0; } #log time { color:var(--mut); margin-right:8px; }
+  #libList .th, .slotrow .th, .slot .th { width:48px; height:43px; object-fit:cover; image-rendering:pixelated; border-radius:3px; border:1px solid var(--line); flex:none; background:#000; }
+  .slotrow { display:flex; gap:10px; align-items:center; } .slotrow > div { flex:1; }
+  .slots { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .slot { border:1px solid var(--line); border-radius:6px; padding:6px; cursor:pointer; } .slot.sel { border-color:var(--acc); box-shadow:0 0 0 1px var(--acc); }
+  .slot .th { width:100%; height:auto; aspect-ratio:160/144; display:block; } .slot .noimg { width:100%; aspect-ratio:160/144; background:var(--bg); border-radius:3px; } .slot .r { display:flex; gap:4px; margin-top:5px; } .slot .r button { flex:1; padding:2px; }
+  @media (max-width:1100px) { #app { grid-template-columns:200px minmax(0,1fr); grid-template-rows:auto auto minmax(300px,auto) auto; height:auto; min-height:100%; } #inspector { grid-column:1/-1; border-left:0; border-top:1px solid var(--line); } #lib { grid-row:2; } #player { grid-row:2; grid-column:2; } #view { min-height:300px; } }
+  @media (max-width:640px) { #app { grid-template-columns:1fr; } #lib, #player { grid-column:1; grid-row:auto; } #lib { border-right:0; border-bottom:1px solid var(--line); max-height:180px; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <b class="brand">tiboyutils</b>
+    <span id="gameName" class="mut">No game loaded</span>
+    <span class="spacer"></span>
+    <button id="openBtn" class="pri">Open files…</button>
+    <input type="file" id="fileIn" multiple accept=".gb,.gbc,.zip,.sav,.srm,.8xv" hidden>
+  </header>
+
+  <aside id="lib">
+    <h2>Library</h2>
+    <ul id="libList"></ul>
+    <div class="row" style="margin:8px 4px"><button id="libBackup">Back up all games…</button></div>
+    <p id="libEmpty">Drop ROMs (<code>.gb</code> <code>.gbc</code> <code>.zip</code>) anywhere on this page. They are kept in this browser, with each game's save.</p>
+  </aside>
+
+  <main id="player">
+    <div id="view"><canvas id="screen" width="160" height="144"></canvas><div id="viewMsg">Open or drop a ROM to begin.</div></div>
+    <div id="toolbar">
+      <div class="grp"><button id="backBtn" disabled title="Switch to the game you played before this one (Q)">Previous game</button><button id="playBtn" disabled>Play</button><button id="resetBtn" disabled title="Restart the game (R); the stored save is kept">Reset</button><button id="stepBtn" disabled title="Advance one frame (N)">Step</button></div>
+      <div class="grp"><label for="speed">Speed</label><select id="speed"><option value="0.5">0.5×</option><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option></select></div>
+      <div class="grp"><label for="zoom">Zoom</label><select id="zoom"><option value="auto">Fit</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option></select>
+        <select id="filter" title="Scaling filter"><option value="sharp">Sharp</option><option value="smooth">Smooth</option></select></div>
+      <div class="grp"><label for="volume">Vol</label><input type="range" id="volume" min="0" max="100"><button id="muteBtn" title="Mute (M)">Mute</button></div>
+      <div class="grp"><button id="shotBtn" disabled title="Save a PNG (P)">Screenshot</button><button id="fsBtn" title="Fullscreen (F)">Fullscreen</button><button id="padBtn" title="On-screen buttons for touch">Touch pad</button></div>
+      <span id="stat"></span>
+    </div>
+    <div id="padRow" hidden>
+      <div id="dpadG"><div class="e"></div><div class="pb" data-b="UP">▲</div><div class="e"></div><div class="pb" data-b="LEFT">◀</div><div class="e"></div><div class="pb" data-b="RIGHT">▶</div><div class="e"></div><div class="pb" data-b="DOWN">▼</div><div class="e"></div></div>
+      <div id="ssG"><div class="pb" data-b="SELECT">SELECT</div><div class="pb" data-b="START">START</div></div>
+      <div id="abG"><div class="pb" data-b="B">B</div><div class="pb" data-b="A">A</div></div>
+    </div>
+  </main>
+
+  <section id="inspector">
+    <nav id="tabs" role="tablist">
+      <button role="tab" data-tab="game" aria-selected="true">Game</button>
+      <button role="tab" data-tab="saves" aria-selected="false">Saves</button>
+      <button role="tab" data-tab="calc" aria-selected="false">Calculator</button>
+      <button role="tab" data-tab="more" aria-selected="false">Settings</button>
+    </nav>
+    <div id="panes">
+      <div class="group" id="grp-game"><div class="pane" id="pane-cart"></div><div class="pane" id="pane-pack"></div></div>
+      <div class="group" id="grp-saves" hidden><div class="pane" id="pane-saves"></div></div>
+      <div class="group" id="grp-calc" hidden><div class="pane" id="pane-calc"></div></div>
+      <div class="group" id="grp-more" hidden><div class="pane" id="pane-keys"></div>
+      <div class="pane" id="pane-debug">
+        <section><h3>CPU</h3><div id="regs" class="mono"></div><div class="row"><button id="dbgStep" disabled>Step frame</button><span class="mut">Pauses the game, runs one frame.</span></div></section>
+        <section><h3>Memory</h3>
+          <div class="row"><select id="memRegion"></select><input type="text" id="memGo" class="mono" size="6" placeholder="addr hex" title="Jump to address (hex), Enter"><button id="memPrev">◀</button><button id="memNext">▶</button></div>
+          <pre id="hex" class="mono"></pre>
+          <div class="mut">Bytes that changed in the last second are highlighted.</div></section>
+        <section><h3>Tiles (VRAM)</h3><div class="row"><select id="tileBank"><option value="0">Bank 0</option><option value="1">Bank 1 (GBC)</option></select><span class="mut">384 tiles, 2-bit grey</span></div><canvas id="tiles" width="128" height="192"></canvas></section>
+      </div></div>
+    </div>
+  </section>
+
+  <dialog id="romCfg"></dialog>
+  <footer id="status" data-kind="info"><span id="statusText">Ready.</span><button id="logBtn">Log</button><ol id="log" hidden></ol></footer>
+</div>
+
+<script>/*__CORE__*/</script>
+<script>/*__DUSB__*/
+</script>
+<script>
+/*__STATE__*/</script>
+<script>
+/* Route every AudioContext through a gain node so the page can offer volume/mute (WasmBoy keeps no handle). */
+(function () {
+  var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  var gains = window.__tiboyGains = [];
+  function P(o) { var c = new AC(o); try { var g = c.createGain(); g.connect(c.destination); Object.defineProperty(c, 'destination', { value: g, configurable: true }); gains.push(g); } catch (e) {} return c; }
+  P.prototype = AC.prototype; window.AudioContext = P; if (window.webkitAudioContext) window.webkitAudioContext = P;
+})();
+</script>
+<script>/*__WASMBOY__*/</script>
+<script>
+(function () {
+  'use strict';
+  const T = TiboyCore, DU = TiboyDusb, WB = WasmBoy.WasmBoy || WasmBoy, $ = id => document.getElementById(id);
+  const BTN = ['UP', 'DOWN', 'LEFT', 'RIGHT', 'A', 'B', 'SELECT', 'START'];
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const hex = (n, w) => n.toString(16).toUpperCase().padStart(w || 2, '0');
+  const kib = n => (n / 1024).toFixed(n < 10240 ? 2 : 1) + ' KiB';
+  const readFile = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(new Uint8Array(r.result)); r.onerror = () => rej(r.error); r.readAsArrayBuffer(f); });
+  const load = (k, d) => { try { return Object.assign(d, JSON.parse(localStorage.getItem(k) || '{}')); } catch (e) { return d; } };
+  const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* blocked */ } };
+  function download(name, data) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: 'application/octet-stream' }));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  // ------------------------------------------------------------ status/log
+  const logs = [];
+  function note(text, kind) {
+    kind = kind || 'info'; logs.unshift({ t: new Date().toTimeString().slice(0, 8), text, kind }); if (logs.length > 200) logs.pop();
+    $('statusText').textContent = text; $('status').dataset.kind = kind; if (kind === 'err') console.error(text); if (!$('log').hidden) renderLog();
+  }
+  // WasmBoy fires un-awaited worker messages (e.g. a final FORCE_OUTPUT_FRAME after stepping) that reject with no reason when dropped; harmless.
+  window.addEventListener('unhandledrejection', e => { if (e.reason === undefined) e.preventDefault(); });
+  const fail = e => note(e && e.message ? e.message : String(e), 'err');
+  function renderLog() { $('log').innerHTML = logs.map(l => '<li class="' + (l.kind === 'err' ? 'bad' : l.kind === 'ok' ? 'ok' : l.kind === 'warn' ? 'warn' : '') + '"><time>' + l.t + '</time>' + esc(l.text) + '</li>').join(''); }
+  $('logBtn').onclick = () => { $('log').hidden = !$('log').hidden; if (!$('log').hidden) renderLog(); };
+
+  // -------------------------------------------------------------- settings
+  const cfg = load('tiboyutils.cfg', { autoList: true, exportOnSwap: true, resume: true, autoSuspend: 30, zoom: 'auto', filter: 'sharp', volume: 80, muted: false, speed: 1, pauseHidden: true, pad: matchMedia('(pointer: coarse)').matches, tab: 'cart', freeKB: '', fmt: '8xv' });
+  const DEFAULT_KEYS = { UP: ['ArrowUp', 'KeyW'], DOWN: ['ArrowDown', 'KeyS'], LEFT: ['ArrowLeft', 'KeyA'], RIGHT: ['ArrowRight', 'KeyD'], A: ['KeyX', 'KeyK'], B: ['KeyZ', 'KeyJ'], SELECT: ['ShiftLeft', 'Backspace'], START: ['Enter'] };
+  let keymap = load('tiboyutils.keys', JSON.parse(JSON.stringify(DEFAULT_KEYS)));
+  let codeToBtn = {};
+  const rebuildKeys = () => { codeToBtn = {}; for (const b of BTN) for (const c of keymap[b] || []) codeToBtn[c] = b; };
+  rebuildKeys();
+  const saveCfg = () => store('tiboyutils.cfg', cfg);
+
+  // --------------------------------------------------------------- library
+  // Two stores: "roms" (immutable ROM bytes + names) and "data" (everything that changes while playing: save, resume point, state slots),
+  // so frequent updates never rewrite the ROM.
+  const dataOf = r => ({ id: r.id, sav: r.sav, savAt: r.savAt, suspend: r.suspend, slots: r.slots, savHist: r.savHist, syncCrc: r.syncCrc });
+  const lib = {
+    db: null, recs: [],
+    async init() {
+      try {
+        this.db = await new Promise((res, rej) => {
+          const q = indexedDB.open('tiboyutils', 2);
+          q.onupgradeneeded = () => { const d = q.result; if (!d.objectStoreNames.contains('roms')) d.createObjectStore('roms', { keyPath: 'id' }); if (!d.objectStoreNames.contains('data')) d.createObjectStore('data', { keyPath: 'id' }); };
+          q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+        });
+        const all = st => new Promise((res, rej) => { const q = this.db.transaction(st).objectStore(st).getAll(); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+        const [roms, data] = await Promise.all([all('roms'), all('data')]), dm = new Map(data.map(d => [d.id, d]));
+        this.recs = roms.map(r => Object.assign({ sav: null, savAt: 0, suspend: null, slots: [null, null, null, null] }, r, dm.get(r.id) || {}));
+      } catch (e) { this.db = null; note('Browser storage is unavailable: the library lasts for this session only.', 'warn'); }
+      this.sort();
+    },
+    sort() { this.recs.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })); },
+    _tx(stores, fn) {
+      if (!this.db) return Promise.resolve();
+      return new Promise(res => { const tx = this.db.transaction(stores, 'readwrite'); fn(tx); tx.oncomplete = res; tx.onerror = () => { note('Could not write to browser storage: ' + (tx.error && tx.error.message), 'err'); res(); }; });
+    },
+    put(rec) {
+      if (!this.recs.includes(rec)) this.recs.push(rec);
+      return this._tx(['roms', 'data'], tx => { tx.objectStore('roms').put({ id: rec.id, bytes: rec.bytes, name: rec.name, added: rec.added, prefix: rec.prefix, title: rec.title }); tx.objectStore('data').put(dataOf(rec)); });
+    },
+    putData(rec) { return this._tx(['data'], tx => tx.objectStore('data').put(dataOf(rec))); },
+    del(rec) { this.recs = this.recs.filter(r => r !== rec); return this._tx(['roms', 'data'], tx => { tx.objectStore('roms').delete(rec.id); tx.objectStore('data').delete(rec.id); }); }
+  };
+  function renderLib() {
+    $('libEmpty').hidden = lib.recs.length > 0;
+    $('libList').innerHTML = lib.recs.map((r, i) => {
+      const inf = T.inspectRom(r.bytes);
+      return '<li data-i="' + i + '" class="' + (S.cur === r ? 'sel' : '') + '">' + (r.suspend ? '<img class="th" alt="" src="' + r.suspend.thumb + '" title="Resume point">' : '') + '<div class="t"><b title="' + esc(r.name) + '">' + esc((i < 9 ? (i + 1) + '. ' : '') + (r.title || inf.title || r.name)) + '</b><span>' + esc(inf.mbc) + ' · ' + kib(r.bytes.length) + (r.sav ? ' · save ' + kib(r.sav.length) : '') + (r.suspend ? ' · ⏸ ' + new Date(r.suspend.at).toTimeString().slice(0, 5) : '') + '</span></div><button class="x" title="Remove from library">×</button></li>';
+    }).join('');
+  }
+  $('libList').onclick = e => {
+    const li = e.target.closest('li'); if (!li) return; const rec = lib.recs[+li.dataset.i];
+    if (e.target.classList.contains('x')) { if (confirm('Remove "' + rec.name + '" and its stored save from the library?')) { if (S.cur === rec) stopGame(true); lib.del(rec).then(renderLib); } return; }
+    selectGame(rec, true);
+  };
+
+  // ------------------------------------------------------------ app state
+  const S = { slot: 0, prevId: null, capturing: false, startedAt: 0, cur: null, rom: null, info: null, groups: null, running: false, paused: false, autoPaused: false, configured: false, pendingApply: false, ff: false, busy: false, lastSavCrc: null };
+
+  // ---- pre-import dialog: name the game on the calculator before it is added to the library
+  const prefixFromName = name => { const p = name.replace(/\.[^.]*$/, '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 5); return /^[A-Z]/.test(p) ? p : 'GAME'; };
+  function uniquePrefix(base) {                            // a prefix no other library game uses (a shared prefix would overwrite that game's AppVars on the calculator)
+    const used = new Set(lib.recs.map(r => r.prefix.toUpperCase())); let p = base;
+    for (let i = 2; used.has(p) && i < 100; i++) p = base.slice(0, 5 - String(i).length) + i;
+    return p;
+  }
+  let cfgQueue = Promise.resolve();
+  function askRomConfig(o) {                               // o: {name, info, index, total}; resolves {name, prefix, title, rest} or null (cancelled)
+    const run = () => new Promise(resolve => {
+      const dlg = $('romCfg'), info = o.info, groups = info.tooLarge ? null : T.packPlan(info.pageLens), defPrefix = uniquePrefix(prefixFromName(o.name));
+      const mb = n => n >= 1048576 ? (n / 1048576) + ' MiB' : (n / 1024) + ' KiB';
+      dlg.innerHTML = '<form method="dialog"><h2>Add game' + (o.total > 1 ? ' <span class="mut">(' + (o.index + 1) + ' of ' + o.total + ')</span>' : '') + '</h2>' +
+        '<div class="mut">' + esc(info.title || o.name) + ' · ' + esc(info.mbc) + ' · ' + esc(info.cgb) + ' · ROM ' + mb(info.bytes) + (info.ramBytes ? ' · save RAM ' + mb(info.ramBytes) : ' · no save RAM') + '</div>' +
+        '<div style="margin-top:10px"><div class="field"><label for="rcName">Name in library</label><input type="text" id="rcName" maxlength="80"></div>' +
+        '<div class="field"><label for="rcTitle">Title on calculator</label><input type="text" id="rcTitle" maxlength="64" placeholder="' + esc(info.title) + '"><span class="msg mut">Shown in the TIBoyCE ROM list. Blank = the cartridge\'s own title.</span></div>' +
+        '<div class="field"><label for="rcPrefix">Calculator prefix</label><input type="text" id="rcPrefix" maxlength="5" class="mono" style="width:90px"><span class="msg" id="rcMsg"></span></div></div>' +
+        '<div class="sum" id="rcSum"></div>' +
+        (o.total > 1 && o.index < o.total - 1 ? '<label class="chk"><input type="checkbox" id="rcRest"> Use defaults for the other ' + (o.total - o.index - 1) + ' file(s)</label>' : '') +
+        '<label class="chk"><input type="checkbox" id="rcNever"> Don\'t ask when importing (change it in Settings)</label>' +
+        '<div class="row end"><button value="cancel" id="rcCancel" formnovalidate>Cancel</button><button value="defaults" id="rcDef" formnovalidate title="Add with the suggested name and prefix">Use defaults</button><button value="ok" id="rcOk" class="pri">Add game</button></div></form>';
+      $('rcName').value = o.name; $('rcPrefix').value = defPrefix; let done = false;
+      const state = () => {
+        const prefix = $('rcPrefix').value.trim(), title = $('rcTitle').value, err = T.validatePrefix(prefix), clash = !err && lib.recs.find(r => r.prefix.toUpperCase() === prefix.toUpperCase());
+        $('rcMsg').textContent = err || (clash ? 'Already used by ' + (clash.title || clash.name) + ': sending both would overwrite each other.' : ''); $('rcMsg').className = 'msg bad';
+        let sum = ''; if (info.tooLarge) sum = '<span class="bad">This ROM is too large for TIBoyCE (' + info.pages + ' pages, max 256). It can still be played here.</span>';
+        else if (!err) { const r = T.summarize(info, prefix, title, groups), n = prefix.slice(0, 5); sum = '<b>' + r.files.length + ' AppVars, ' + kib(r.total) + '</b> on the calculator: <code>' + esc(n) + '</code>, <code>' + esc(n) + 'R00</code>…<br>Save AppVar: <code>' + esc(n) + 'SAV</code> (up to 32 KiB)'; }
+        else sum = '<span class="mut">Enter a prefix to see the sizes.</span>';
+        $('rcSum').innerHTML = sum; $('rcOk').disabled = !!err || !!clash; return { prefix, title };
+      };
+      $('rcPrefix').oninput = () => { const v = $('rcPrefix').value.toUpperCase(); if (v !== $('rcPrefix').value) $('rcPrefix').value = v; state(); }; $('rcTitle').oninput = state; state();
+      const finish = v => { if (done) return; done = true; if ($('rcNever') && $('rcNever').checked) { cfg.askOnImport = false; saveCfg(); } resolve(v); };
+      dlg.onclose = () => { const how = dlg.returnValue;
+        if (how === 'ok') { const st = state(); finish({ name: $('rcName').value.trim() || o.name, prefix: st.prefix, title: st.title.trim(), rest: !!($('rcRest') && $('rcRest').checked) }); }
+        else if (how === 'defaults') finish({ name: o.name, prefix: defPrefix, title: '', rest: !!($('rcRest') && $('rcRest').checked) });
+        else finish(null); };
+      dlg.returnValue = ''; dlg.showModal(); $('rcPrefix').focus(); $('rcPrefix').select();
+    });
+    return cfgQueue = cfgQueue.then(run, run);
+  }
+  async function addFiles(files) {
+    let lastRec = null; const saves = []; let askOn = cfg.askOnImport !== false, seen = 0;
+    for (const f of files) {
+      try {
+        if (/\.(sav|srm|8xv)$/i.test(f.name)) { saves.push(f); continue; }
+        let bytes = await readFile(f), name = f.name;
+        if (/\.zip$/i.test(name)) {
+          const ents = await T.unzip(bytes);
+          if (ents.some(e => e.name === 'tiboyutils.json')) { const rs = await restoreBackup(ents); if (rs.length) lastRec = rs[rs.length - 1]; continue; }
+          const z = ents.find(e => /\.(gb|gbc)$/i.test(e.name)); if (!z) throw new Error('No .gb or .gbc file found in zip archive');
+          bytes = z.bytes; name = z.name;
+        }
+        const info = T.inspectRom(bytes);                        // throws if not a GB ROM
+        const id = T.crc32(bytes).toString(16) + '-' + bytes.length;
+        let rec = lib.recs.find(r => r.id === id);
+        if (rec) note(name + ' is already in the library.', 'info');
+        else {
+          let conf = { name, prefix: uniquePrefix(prefixFromName(name)), title: '' };
+          if (askOn) { const a = await askRomConfig({ name, info, index: files.indexOf(f), total: files.length }); if (!a) { note('Skipped ' + name + '.', 'info'); continue; } conf = a; if (a.rest) askOn = false; }
+          rec = { id, name: conf.name, bytes, added: Date.now(), prefix: conf.prefix, title: conf.title, sav: null, savAt: 0, suspend: null, slots: [null, null, null, null] };
+          await lib.put(rec); note('Added ' + rec.name + ' to the library.', 'ok');
+        }
+        lastRec = rec;
+      } catch (e) { fail(new Error(f.name + ': ' + e.message)); }
+    }
+    lib.sort(); if (lastRec) await selectGame(lastRec, true); else renderLib();
+    for (const f of saves) await importSave(f);
+  }
+  async function selectGame(rec, autostart) {
+    if (S.cur === rec && S.running) return;
+    if (S.cur && S.cur !== rec) await leaveCurrent();
+    S.cur = rec; S.rom = rec.bytes; S.info = T.inspectRom(rec.bytes); S.groups = null; S.pendingApply = false;
+    lib.sort();
+    $('gameName').textContent = (rec.title || S.info.title || rec.name) + '  ·  ' + rec.name; document.title = (rec.title || S.info.title || rec.name) + ' — tiboyutils';
+    renderLib(); renderCart(); renderPack(); renderSaves(); renderCalc(); updateButtons(); dbg.reset();
+    if (autostart) await startGame(); else viewMsg('Press Play to start.');
+  }
+  $('openBtn').onclick = () => $('fileIn').click();
+  $('fileIn').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
+  let dragN = 0;
+  window.addEventListener('dragenter', e => { e.preventDefault(); dragN++; document.body.classList.add('dragging'); });
+  window.addEventListener('dragleave', () => { if (--dragN <= 0) { dragN = 0; document.body.classList.remove('dragging'); } });
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('drop', e => { e.preventDefault(); dragN = 0; document.body.classList.remove('dragging'); if (!e.target.closest || !e.target.closest('#cvDrop')) addFiles([...e.dataTransfer.files]); });
+
+  // --------------------------------------------------------------- player
+  const screen = $('screen');
+  const viewMsg = t => { $('viewMsg').textContent = t || ''; };
+  function updateButtons() {
+    const has = !!S.cur;
+    $('playBtn').disabled = !has; $('playBtn').textContent = !S.running ? 'Play' : S.paused ? 'Resume' : 'Pause';
+    $('resetBtn').disabled = !S.running; $('stepBtn').disabled = !S.running; $('shotBtn').disabled = !S.running; $('dbgStep').disabled = !S.running;
+    $('backBtn').disabled = !(S.prevId && lib.recs.some(r => r.id === S.prevId && r !== S.cur)); updateStat(); $('muteBtn').textContent = cfg.muted ? 'Unmute' : 'Mute'; $('padBtn').classList.toggle('pri', !!cfg.pad); $('padRow').hidden = !cfg.pad;
+  }
+  function layoutScreen() {
+    const v = $('view'); let z;
+    if (cfg.zoom === 'auto') z = Math.max(1, Math.floor(Math.min(v.clientWidth / 160, v.clientHeight / 144)));
+    else z = +cfg.zoom;
+    v.style.setProperty('--cw', 160 * z + 'px'); v.style.setProperty('--ch', 144 * z + 'px'); screen.classList.toggle('smooth', cfg.filter === 'smooth');
+  }
+  new ResizeObserver(layoutScreen).observe($('view'));
+  document.addEventListener('fullscreenchange', layoutScreen);
+
+  function applyAudio() { const v = cfg.muted ? 0 : Math.pow(cfg.volume / 100, 2); (window.__tiboyGains || []).forEach(g => { g.gain.value = v; }); }
+  const speedNow = () => S.ff ? Math.max(3, cfg.speed * 2) : cfg.speed;
+  function applySpeed() { if (S.running) WB.setSpeed(speedNow()); }
+
+  // WasmBoy keys saved RAM by ROM-header bytes, and on every reload after the first it writes its last-known RAM
+  // back under that key *before* loading, which would overwrite a freshly injected save. So consecutive runs use
+  // alternating keys: a private copy of the ROM with the (unused) global-checksum high byte 0x14E flipped.
+  let nonce = 0;
+  function romForRun() { const copy = S.rom.slice(); nonce ^= 1; if (nonce) copy[0x14E] ^= 1; return copy; }
+  async function injectSram(run) {
+    const size = T.wasmboyRamSize(S.rom); if (!size) return;
+    const ram = S.cur.sav ? T.savForWasmboy(S.rom, S.cur.sav) : new Uint8Array(size);   // the library is the source of truth
+    const db = await new Promise((res, rej) => { const q = indexedDB.open('wasmboy', 1); q.onupgradeneeded = () => q.result.createObjectStore('keyval'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+    const key = T.wasmboyHeader(run);
+    await new Promise((res, rej) => {
+      const tx = db.transaction('keyval', 'readwrite'), st = tx.objectStore('keyval'), g = st.get(key);
+      g.onsuccess = () => { const o = g.result || {}; o.cartridgeRam = ram; st.put(o, key); };
+      tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+    });
+    db.close();
+  }
+  // ---- seamless switching: freeze the running game (full emulator state) and resume it later exactly where it stopped
+  // loadState transfers the buffers to the worker (detaching them), so always hand it a copy and keep ours intact
+  const cloneState = st => ({ date: st.date, isAuto: st.isAuto, wasmboyMemory: Object.fromEntries(Object.entries(st.wasmboyMemory).map(([k, v]) => [k, new Uint8Array(v)])) });
+  async function captureState(keepPlaying) {
+    const wasPlaying = !S.paused;
+    const st = await WB.saveState();                                   // pauses emulation
+    const thumb = screen.toDataURL('image/jpeg', 0.6);
+    try { await WB.deleteState(st); } catch (e) { /* WasmBoy keeps its own copy; harmless if it stays */ }
+    if (keepPlaying && wasPlaying) { await WB.play(); lastSig = ''; pushPad(); applySpeed(); }
+    return { state: cloneState(st), thumb, at: Date.now() };       // copy: WasmBoy reuses the returned buffers, so later captures would overwrite this one
+  }
+  async function storeSuspend(keepPlaying) {
+    if (!S.running || !S.cur || S.pendingApply || S.capturing) return null;
+    S.capturing = true;
+    try {
+      await pollSram(); const c = await captureState(keepPlaying);
+      S.cur.suspend = c; await lib.putData(S.cur); renderLib(); if (cfg.tab === 'saves') renderSaves(); return c;
+    } catch (e) { note('Could not store a resume point: ' + ((e && e.message) || e), 'warn'); return null; } finally { S.capturing = false; }
+  }
+  async function leaveCurrent() {
+    if (!S.cur) return;
+    S.prevId = S.cur.id;
+    if (S.running) await storeSuspend(false);
+    await stopGame(false);
+  }
+  const goBack = () => { const r = lib.recs.find(x => x.id === S.prevId); if (r && r !== S.cur) selectGame(r, true); };
+
+  async function startGame(fresh) {
+    if (S.busy || !S.cur) return; S.busy = true;
+    try {
+      if (S.configured) await WB.pause();
+      const run = romForRun();
+      try { await injectSram(run); } catch (e) { note('Could not load the stored save into the emulator (' + e.message + '); starting without it.', 'warn'); }
+      if (!S.configured) {
+        await WB.config({ headless: false, useGbcWhenOptional: true, isAudioEnabled: true, frameSkip: 0, audioBatchProcessing: true, timersBatchProcessing: false, audioAccumulateSamples: true,
+          graphicsBatchProcessing: false, graphicsDisableScanlineRendering: false, tileRendering: true, tileCaching: true, gameboyFrameRate: 60, enableAudioDebugging: false, isGbcEnabled: true, isGbcColorizationEnabled: true }, screen);
+        S.configured = true;
+      }
+      await WB.loadROM(run);
+      WB.disableDefaultJoypad();                       // input is handled here (WasmBoy's keymap has no Select key)
+      let resumed = false;
+      try { await WB.reset(); } catch (e) { /* older build */ }       // restart the CPU from the boot state (work RAM is undefined at power-on, as on hardware)
+      if (!fresh && cfg.resume && S.cur.suspend && !S.pendingApply) {
+        try { await WB.loadState(cloneState(S.cur.suspend.state)); resumed = true; } catch (e) { note('Could not restore the resume point (' + ((e && e.message) || e) + '); starting fresh.', 'warn'); }
+      }
+      lastSig = ''; pushPad(); applyAudio();
+      S.running = true; S.paused = false; S.autoPaused = false; S.pendingApply = false; S.startedAt = Date.now();
+      await WB.play(); applySpeed(); viewMsg(''); dbg.reset(); renderSaves();
+      note((resumed ? 'Resumed ' + S.cur.name + ' from ' + new Date(S.cur.suspend.at).toLocaleTimeString() : 'Started ' + S.cur.name), 'ok');
+    } catch (e) { S.running = false; fail(e); }
+    S.busy = false; updateButtons();
+  }
+  async function stopGame(clear) {
+    if (S.running) { await pollSram(); try { await WB.pause(); } catch (e) { /* ignore */ } }
+    S.running = false; S.paused = false;
+    if (clear) { S.cur = null; S.rom = null; S.info = null; $('gameName').textContent = 'No game loaded'; viewMsg('Open or drop a ROM to begin.'); renderLib(); renderCart(); renderPack(); renderSaves(); }
+    updateButtons();
+  }
+  async function setPaused(on, auto) {
+    if (!S.running || S.paused === on) return; S.paused = on; S.autoPaused = !!auto && on;
+    try { if (on) { await WB.pause(); await pollSram(); } else { await WB.play(); lastSig = ''; pushPad(); applySpeed(); } } catch (e) { fail(e); }
+    viewMsg(on ? (auto ? 'Paused (page hidden)' : 'Paused') : ''); updateButtons();
+  }
+  const togglePlay = () => { if (!S.cur) return; if (!S.running) startGame(); else setPaused(!S.paused); };
+  async function stepFrame() {
+    if (!S.running) return; if (!S.paused) await setPaused(true);
+    try { await WB._runNumberOfFrames(1); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); viewMsg('Paused'); dbg.tick(true); } catch (e) { fail(e); }
+  }
+  async function screenshot() {
+    if (!S.running) return; const c = document.createElement('canvas'); c.width = 640; c.height = 576;
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(screen, 0, 0, 640, 576);
+    c.toBlob(b => download((S.cur.name.replace(/\.[^.]*$/, '')) + '-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.png', b)); note('Screenshot saved (640×576 PNG).', 'ok');
+  }
+  const toggleMute = () => { cfg.muted = !cfg.muted; saveCfg(); applyAudio(); updateButtons(); };
+  const toggleFS = () => { if (document.fullscreenElement) Promise.resolve(document.exitFullscreen()).catch(() => { /* already leaving */ }); else if ($('view').requestFullscreen) Promise.resolve($('view').requestFullscreen()).catch(e => note('Fullscreen unavailable: ' + ((e && e.message) || 'blocked by the browser'), 'warn')); };
+
+  $('playBtn').onclick = togglePlay; $('resetBtn').onclick = () => startGame(true); $('backBtn').onclick = goBack; $('stepBtn').onclick = stepFrame; $('dbgStep').onclick = stepFrame;
+  $('shotBtn').onclick = screenshot; $('fsBtn').onclick = toggleFS; $('muteBtn').onclick = toggleMute;
+  $('padBtn').onclick = () => { cfg.pad = !cfg.pad; saveCfg(); updateButtons(); layoutScreen(); };
+  const bindSel = (id, key, fn) => { const el = $(id); el.value = String(cfg[key]); el.addEventListener('input', () => { cfg[key] = key === 'speed' || key === 'volume' ? +el.value : el.value; saveCfg(); fn && fn(); }); el.addEventListener('change', () => { if (el.tagName === 'SELECT') el.blur(); }); };
+  bindSel('speed', 'speed', applySpeed); bindSel('zoom', 'zoom', layoutScreen); bindSel('filter', 'filter', layoutScreen);
+  bindSel('volume', 'volume', () => { if (cfg.muted && cfg.volume > 0) cfg.muted = false; applyAudio(); updateButtons(); });
+  async function updateStat() {
+    if (!S.running || S.paused) { $('stat').textContent = S.running ? 'paused' : ''; return; }
+    let mode = ''; try { mode = (await WB.isGBC()) ? 'GBC' : 'GB'; } catch (e) { /* ignore */ }
+    $('stat').textContent = Math.round(WB.getFPS() || 0) + ' fps · ' + mode + (S.ff ? ' · turbo' : '');
+  }
+  setInterval(updateStat, 500);
+
+  // pause while hidden / when leaving the page
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (!S.running) return;
+      const was = !S.paused;
+      (async () => { if (cfg.pauseHidden && was) { await storeSuspend(false); await setPaused(true, true); } else await storeSuspend(true); })();
+    } else if (S.autoPaused) setPaused(false);
+  });
+  setInterval(() => { if (S.running && !S.paused && !S.busy && cfg.autoSuspend > 0 && Date.now() - (S.cur.suspend ? S.cur.suspend.at : S.startedAt) >= cfg.autoSuspend * 1000) storeSuspend(true); }, 5000);
+
+  // ------------------------------------------------------------ save RAM
+  let sramLoc = null;
+  async function readSram() {
+    if (!S.running || !S.rom) return null; const size = T.wasmboyRamSize(S.rom); if (!size) return null;
+    if (sramLoc === null) sramLoc = await WB._getWasmConstant('CARTRIDGE_RAM_LOCATION');
+    return T.savFromWasmboy(S.rom, await WB._getWasmMemorySection(sramLoc, sramLoc + size));
+  }
+  // Pull RAM from the emulator into the library when it changed.
+  async function pollSram() {
+    if (S.pendingApply) return false;                     // a newer save is waiting for a restart: don't overwrite it
+    try {
+      const ram = await readSram(); if (!ram) return false;
+      const cur = S.cur.sav, n = ram.length;
+      const same = cur ? cur.length >= n && ram.every((v, i) => v === cur[i]) : ram.every(v => v === 0);
+      if (same) return false;
+      const tail = cur && cur.length > n ? cur.slice(n) : new Uint8Array(0);   // keep extra bytes (e.g. RTC) from an imported save
+      const merged = new Uint8Array(n + tail.length); merged.set(ram); merged.set(tail, n);
+      S.cur.sav = merged; S.cur.savAt = Date.now(); await lib.putData(S.cur); renderLib(); if (cfg.tab === 'saves') renderSaves();
+      return true;
+    } catch (e) { return false; }
+  }
+  setInterval(() => { if (S.running && !S.paused) pollSram(); }, 2000);
+
+  // A save that is replaced (by an import, or by the calculator's copy) is kept under "Earlier saves": nothing is lost without a way back.
+  function setSave(r, sav) {
+    if (r.sav && !sameBytes(r.sav, sav)) r.savHist = [{ sav: r.sav, at: r.savAt || Date.now() }].concat((r.savHist || []).filter(h => !sameBytes(h.sav, r.sav))).slice(0, 6);
+    r.sav = sav; r.savAt = Date.now(); r.suspend = null;     // a resume point would overwrite the new RAM
+    if (r === S.cur && S.running) S.pendingApply = true;     // set before the SRAM poll can write the old save back
+  }
+  function recForSaveFile(fname) {                           // PKMCSAV-20261215-2104.sav / PKMCSAV.8xv -> the game with prefix PKMC; or a file named like the ROM
+    const base = fname.replace(/\.[^.]*$/, '').replace(/-from-calculator$/i, '').replace(/-\d{8}-\d{4}(-raw)?$/, '');
+    const m = /^([A-Za-z][A-Za-z0-9]{0,4})SAV$/.exec(base);
+    if (m) { const r = lib.recs.find(x => x.prefix.slice(0, 5).toUpperCase() === m[1].toUpperCase()); if (r) return r; }
+    const key = base.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    return key ? lib.recs.find(x => x.name.replace(/\.[^.]*$/, '').replace(/[^A-Za-z0-9]/g, '').toUpperCase() === key) || null : null;
+  }
+  async function importSave(file) {
+    try {
+      const rec = recForSaveFile(file.name) || S.cur;
+      if (!rec) { note(file.name + ': open a game first, or name the file like <PREFIX>SAV so it can be matched to one.', 'warn'); return; }
+      const bytes = await readFile(file); let sav;
+      if (/\.8xv$/i.test(file.name)) { const d = T.appvarToSav(bytes); if (/St[A0-9]$/.test(d.name)) throw new Error('this is a TIBoyCE save state: load it from the calculator on the Calculator tab'); sav = d.sav; } else sav = bytes;
+      await applySav(sav, file.name, rec);
+    } catch (e) { fail(new Error(file.name + ': ' + e.message)); }
+  }
+  async function applySav(sav, label, rec) {
+    rec = rec || S.cur;
+    try {
+      if (sav.length > 32768 + 48) throw new Error('Save is larger than 32 KiB');
+      if (!T.wasmboyRamSize(rec.bytes)) throw new Error((rec.title || rec.name) + ' has no save RAM that can be loaded.');
+      const had = !!rec.sav && !sameBytes(rec.sav, sav);
+      if (rec === S.cur) S.pendingApply = S.running;         // set first so the SRAM poll cannot overwrite the import
+      setSave(rec, sav); await lib.putData(rec); renderLib();
+      note('Imported ' + label + ' (' + sav.length + ' B) into ' + (rec.title || rec.name) + (had ? '; the previous save is kept under Earlier saves' : '') + (rec === S.cur && S.running ? '. Restart the game to load it.' : '.'), 'ok'); renderSaves();
+      if (rec === S.cur && !S.running) await startGame();
+    } catch (e) { fail(e); }
+  }
+
+  // ---------------------------------------------------------------- input
+  const src = { key: new Set(), touch: new Set(), pad: new Set() }; let lastSig = '';
+  function pushPad() {
+    const st = {}; let sig = '';
+    for (const b of BTN) { st[b] = src.key.has(b) || src.touch.has(b) || src.pad.has(b); sig += st[b] ? 1 : 0; document.querySelectorAll('.pb[data-b="' + b + '"]').forEach(e => e.classList.toggle('on', st[b])); }
+    if (sig === lastSig) return; lastSig = sig;
+    if (S.running && !S.paused) { try { WB.setJoypadState(st); } catch (e) { /* ignore */ } }
+  }
+  document.querySelectorAll('.pb').forEach(el => {
+    const b = el.dataset.b, up = () => { src.touch.delete(b); pushPad(); };
+    el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); src.touch.add(b); pushPad(); });
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  });
+  function setTurbo(on) { if (S.ff === on) return; S.ff = on; applySpeed(); }
+  let ffKey = false, ffPad = false;
+  const typing = t => t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || (t.tagName === 'INPUT' && /^(text|number|search)$/.test(t.type));
+  let capture = null;                                   // {btn} while rebinding a key
+  window.addEventListener('keydown', e => {
+    if (capture) { e.preventDefault(); finishCapture(e.code); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
+    const b = codeToBtn[e.code];
+    if (b) { e.preventDefault(); if (e.repeat) return; if (b === 'START' && S.cur && !S.running) { startGame(); return; } src.key.add(b); pushPad(); return; }
+    let used = true;
+    switch (e.code) {
+      case 'Space': if (!e.repeat) togglePlay(); break;
+      case 'KeyF': if (!e.repeat) toggleFS(); break;
+      case 'KeyP': if (!e.repeat) screenshot(); break;
+      case 'KeyM': if (!e.repeat) toggleMute(); break;
+      case 'KeyN': stepFrame(); break;
+      case 'KeyR': if (!e.repeat && S.running) startGame(true); break;
+      case 'KeyQ': if (!e.repeat) goBack(); break;
+      case 'F5': if (!e.repeat) saveSlot(S.slot); break;
+      case 'F9': if (!e.repeat) loadSlot(S.slot); break;
+      case 'Digit1': case 'Digit2': case 'Digit3': case 'Digit4': case 'Digit5': case 'Digit6': case 'Digit7': case 'Digit8': case 'Digit9': { const r = lib.recs[+e.code.slice(5) - 1]; if (r) selectGame(r, true); break; }
+      case 'Tab': ffKey = true; setTurbo(true); break;
+      default: used = false;
+    }
+    if (used) { e.preventDefault(); if (e.target.tagName === 'BUTTON') e.target.blur(); }
+  });
+  window.addEventListener('keyup', e => { const b = codeToBtn[e.code]; if (b) { src.key.delete(b); pushPad(); } if (e.code === 'Tab') { ffKey = false; setTurbo(ffPad); } });
+  window.addEventListener('blur', () => { src.key.clear(); ffKey = false; setTurbo(false); pushPad(); });
+  window.addEventListener('gamepadconnected', e => { note('Gamepad connected: ' + e.gamepad.id.slice(0, 50), 'ok'); renderKeys(); });
+  window.addEventListener('gamepaddisconnected', () => { note('Gamepad disconnected.', 'warn'); renderKeys(); });
+  (function poll() {
+    requestAnimationFrame(poll); if (!navigator.getGamepads) return;
+    src.pad.clear(); let rb = false;
+    for (const g of navigator.getGamepads()) {
+      if (!g) continue; const p = i => g.buttons[i] && g.buttons[i].pressed, ax = g.axes[0] || 0, ay = g.axes[1] || 0;
+      if (p(1) || p(3)) src.pad.add('A'); if (p(0) || p(2)) src.pad.add('B'); if (p(8)) src.pad.add('SELECT'); if (p(9)) src.pad.add('START');
+      if (p(12) || ay < -0.5) src.pad.add('UP'); if (p(13) || ay > 0.5) src.pad.add('DOWN'); if (p(14) || ax < -0.5) src.pad.add('LEFT'); if (p(15) || ax > 0.5) src.pad.add('RIGHT'); if (p(5) || p(7)) rb = true;
+    }
+    ffPad = rb; setTurbo(ffKey || ffPad); pushPad();
+  })();
+
+  // ------------------------------------------------------------- tabs
+  function showTab(t) {
+    t = { cart: 'game', pack: 'game', keys: 'more', debug: 'more' }[t] || t; cfg.tab = t; saveCfg();
+    for (const b of $('tabs').children) b.setAttribute('aria-selected', b.dataset.tab === t);
+    for (const id of ['game', 'saves', 'calc', 'more']) $('grp-' + id).hidden = id !== t;
+    if (t === 'saves') renderSaves(); if (t === 'calc') renderCalc(); if (t === 'more') { renderKeys(); dbg.tick(true); }
+  }
+  $('tabs').onclick = e => { if (e.target.dataset.tab) showTab(e.target.dataset.tab); };
+
+  // ------------------------------------------------------ cartridge pane
+  const empty = what => '<p class="mut">' + what + '</p>';
+  function renderCart() {
+    const el = $('pane-cart'); if (!S.cur) { el.innerHTML = empty('No game loaded. Drop a ROM onto the page to inspect it.'); return; }
+    const i = S.info, issues = T.diagnose(i);
+    const row = (k, v) => '<tr><td>' + k + '</td><td>' + v + '</td></tr>';
+    el.innerHTML = '<section><h3>Header</h3><table class="kv">' +
+      row('Title', esc(i.title || '(none)')) + row('Mode', i.cgb + (i.sgb ? ' + SGB' : '')) + row('Cartridge', esc(i.mbc) + ' <span class="mut">(0x' + hex(i.cartType) + ')</span>') +
+      row('ROM size', i.bytes.toLocaleString() + ' B · ' + i.pages + ' × 16 KiB pages') + row('Save RAM', i.ramBytes ? kib(i.ramBytes) + (i.hasBattery ? ', battery' : ', no battery') : 'none') +
+      row('Library file', esc(S.cur.name)) + row('CRC32', '<code>' + hex(T.crc32(S.rom), 8) + '</code>') + '</table></section>' +
+      '<section><h3>Checks</h3><ul class="issues">' + issues.map(x => '<li class="' + x.level + '">' + esc(x.text) + '</li>').join('') + '</ul></section>';
+  }
+
+  // --------------------------------------------------------- package pane
+  let packCache = null;
+  function renderPack() {
+    const el = $('pane-pack'); if (!S.cur) { el.innerHTML = empty('No game loaded.'); return; }
+    const r = S.cur;
+    el.innerHTML = '<section><h3>TIBoyCE AppVars</h3>' +
+      '<div class="field"><label for="prefix">Prefix</label><input type="text" id="prefix" maxlength="5" class="mono" value="' + esc(r.prefix) + '"><span class="msg" id="prefixMsg"></span></div>' +
+      '<div class="field"><label for="title">Title</label><input type="text" id="title" maxlength="64" placeholder="' + esc(S.info.title) + '" value="' + esc(r.title) + '"><span class="msg mut">Shown in the TIBoyCE ROM list. Blank = internal title.</span></div>' +
+      '<div class="field"><label for="fmt">Output</label><select id="fmt"><option value="8xv">Separate .8xv files</option><option value="b84">TI-84 Plus CE bundle (.b84)</option><option value="b83">TI-83 Premium CE bundle (.b83)</option><option value="zip">Zip (extract before sending)</option></select></div>' +
+      '</section><section id="packSum"></section>';
+    $('fmt').value = cfg.fmt;
+    let t0 = 0; const later = () => { clearTimeout(t0); t0 = setTimeout(() => lib.put(r), 400); };
+    $('prefix').oninput = () => { r.prefix = $('prefix').value; later(); packSummary(); renderSaves(); };
+    $('title').oninput = () => { r.title = $('title').value; later(); packSummary(); renderLib(); };
+    $('fmt').onchange = () => { cfg.fmt = $('fmt').value; saveCfg(); packSummary(); };
+    packSummary();
+  }
+  function packSummary() {
+    const r = S.cur, el = $('packSum'); if (!el) return;
+    const err = T.validatePrefix(r.prefix); $('prefixMsg').textContent = err || ''; $('prefixMsg').className = 'msg bad';
+    if (S.info.tooLarge) { el.innerHTML = '<p class="bad">ROM is too large for TIBoyCE (' + S.info.pages + ' pages, max 256).</p>'; return; }
+    if (!S.groups) S.groups = T.packPlan(S.info.pageLens);
+    const sum = T.summarize(S.info, err ? 'XXXXX' : r.prefix, r.title, S.groups), colors = n => 'hsl(' + (n * 67 % 360) + ',55%,50%)';
+    const pageOwner = {}; sum.files.forEach((f, fi) => f.pages.forEach(p => { pageOwner[p] = fi; }));
+    const map = S.info.pageLens.map((len, p) => '<span class="pg" title="Page ' + p + ': ' + len + ' B stored' + (pageOwner[p] != null ? ' in ' + sum.files[pageOwner[p]].name : '') + '"><i style="height:' + Math.round(len / 163.84) + '%;background:' + colors(pageOwner[p] || 0) + '"></i></span>').join('');
+    const free = parseFloat(cfg.freeKB), fits = isFinite(free) && cfg.freeKB !== '' ? (free * 1024 >= sum.total ? '<span class="ok">fits, ' + kib(free * 1024 - sum.total) + ' left</span>' : '<span class="bad">needs ' + kib(sum.total - free * 1024) + ' more</span>') : '';
+    el.innerHTML = '<h3>Result: ' + sum.files.length + ' AppVars, ' + kib(sum.total) + (S.info.storedBytes < S.info.bytes ? ' <span class="mut">(trailing padding trimmed from ' + kib(S.info.bytes) + ')</span>' : '') + '</h3>' +
+      '<table class="grid"><tr><th>File</th><th class="num">Size</th><th>Pages</th></tr>' + sum.files.map((f, fi) => '<tr><td><span class="dot" style="background:' + (f.kind === 'meta' ? 'var(--mut)' : colors(fi - 1 + 1)) + '"></span><code>' + f.name + '.8xv</code></td><td class="num">' + f.bytes.toLocaleString() + '</td><td class="mono">' + (f.kind === 'meta' ? 'title' : f.pages.length + ' pg') + '</td></tr>').join('') + '</table>' +
+      '<div class="pagemap">' + map + '</div><div class="mut">Each box is one 16 KiB ROM page; fill = bytes stored after trimming; colour = which AppVar holds it.</div>' +
+      '<div class="field" style="margin-top:10px"><label for="freeKB">Archive free</label><span><input type="number" id="freeKB" min="0" step="1" value="' + esc(cfg.freeKB) + '" style="width:90px"> KB <span id="fitMsg">' + fits + '</span></span></div>' +
+      '<div class="row"><button class="pri" id="dlPack"' + (err ? ' disabled' : '') + '>Download ' + (cfg.fmt === '8xv' ? 'all files' : esc(r.prefix) + '.' + cfg.fmt) + '</button></div>' +
+      '<p class="mut">Send everything to the calculator\'s <b>Archive</b>. TIBoyCE itself (<code>TIBOYCE.8xp</code>, <code>TIBoyDat.8xv</code>) comes from its releases page. No audio on the calculator.</p>';
+    $('freeKB').oninput = () => { cfg.freeKB = $('freeKB').value; saveCfg(); packSummary2(); };
+    $('dlPack').onclick = () => { try { downloadPack(); } catch (e) { fail(e); } };
+    function packSummary2() { const f = parseFloat(cfg.freeKB); $('fitMsg').innerHTML = isFinite(f) && cfg.freeKB !== '' ? (f * 1024 >= sum.total ? '<span class="ok">fits, ' + kib(f * 1024 - sum.total) + ' left</span>' : '<span class="bad">needs ' + kib(sum.total - f * 1024) + ' more</span>') : ''; }
+  }
+  function downloadPack() {
+    const r = S.cur, files = T.packRom(S.rom, { prefix: r.prefix, title: r.title });
+    if (cfg.fmt === '8xv') { files.forEach((f, i) => setTimeout(() => download(f.name, f.bytes), i * 250)); note('Downloading ' + files.length + ' .8xv files (allow multiple downloads if asked).', 'ok'); }
+    else { const z = T.bundle(files, cfg.fmt); download(r.prefix + '.' + cfg.fmt, z); note('Wrote ' + r.prefix + '.' + cfg.fmt + ' (' + z.length.toLocaleString() + ' B). Bundles are stored uncompressed; use separate files if TI Connect CE rejects it.', 'ok'); }
+  }
+
+  // ----------------------------------------------------------- saves pane
+  const savName = () => (S.cur.prefix.slice(0, 5) + 'SAV');
+  function renderSaves() {
+    const el = $('pane-saves'); if (cfg.tab !== 'saves') return;
+    let html = '<section><h3>Import backed-up saves</h3><div class="row"><button id="svImportAll">Choose save files…</button></div><input type="file" id="svAllFile" multiple accept=".sav,.srm,.8xv" hidden>' +
+      '<p class="mut">Takes <code>.sav</code> / <code>.srm</code> files and <code>…SAV.8xv</code> AppVars, several at once, or drop them on the page. Each goes to the game it belongs to: <code>PKMCSAV-20261215-2104.sav</code> to the game with prefix PKMC, or a file named like the ROM. Anything else goes to the selected game. A replaced save is kept under Earlier saves.</p></section>';
+    if (S.cur) {
+      const r = S.cur, sav = r.sav, has = T.wasmboyRamSize(S.rom) > 0;
+      html += '<section><h3>Save for this game</h3>';
+      if (!has) html += '<p class="mut">This cartridge has no battery save RAM.</p>';
+      else {
+        let av = null; if (sav) { try { av = T.savToAppvar(sav, savName(), true); } catch (e) { /* too large */ } }
+        html += sav ? '<table class="kv"><tr><td>Size</td><td>' + sav.length.toLocaleString() + ' B</td></tr><tr><td>CRC32</td><td><code>' + hex(T.crc32(sav), 8) + '</code></td></tr><tr><td>Updated</td><td>' + new Date(r.savAt).toLocaleString() + '</td></tr><tr><td>As AppVar</td><td>' + (av ? av.length.toLocaleString() + ' B (compressed)' : '<span class="bad">too large for TIBoyCE</span>') + '</td></tr></table>'
+          : '<p class="mut">No save yet. It is captured automatically from the emulator as the game writes to its save RAM.</p>';
+        if (S.pendingApply) html += '<div class="banner">A save was imported while the game was running. <button id="applySave">Restart to load it</button></div>';
+        html += '<div class="field"><label for="avName">AppVar name</label><input type="text" id="avName" class="mono" maxlength="8" value="' + esc(savName()) + '"><span class="msg" id="avMsg"></span></div>' +
+          '<div class="row"><button id="svImport">Import…</button><button id="svSav"' + (sav ? '' : ' disabled') + '>Export .sav</button><button id="sv8xv"' + (sav ? '' : ' disabled') + '>Export .8xv</button><button id="svClear"' + (sav ? '' : ' disabled') + '>Clear</button></div>' +
+          '<input type="file" id="svFile" accept=".sav,.srm,.8xv" multiple hidden><p class="mut">Calculator → here: send <code>' + esc(savName()) + '.8xv</code> from the calculator, import it, play, then export it back. The AppVar name must end in SAV.</p>';
+      }
+      html += '</section>';
+      if (has && r.savHist && r.savHist.length) html += '<section><h3>Earlier saves</h3>' + r.savHist.map((h, i) => '<div class="slotrow"><div>' + new Date(h.at).toLocaleString() + '<br><span class="mut">' + h.sav.length.toLocaleString() + ' B · CRC ' + hex(T.crc32(h.sav), 8) + '</span></div><button data-hr="' + i + '">Restore</button><button data-hx="' + i + '">Export .sav</button></div>').join('') + '<p class="mut">Saves that were replaced by an import or by the calculator\'s copy. Restoring one keeps the current save here instead.</p></section>';
+    }
+    if (S.cur) {
+      const r = S.cur;
+      html += '<section><h3>Resume point</h3>' + (r.suspend
+        ? '<div class="slotrow"><img class="th" alt="" src="' + r.suspend.thumb + '"><div>Stored ' + new Date(r.suspend.at).toLocaleString() + '<br><span class="mut">Used when you switch back to this game.</span></div><button id="susDiscard">Discard</button></div>'
+        : '<p class="mut">None yet. One is stored when you switch games, when the page is hidden, and every ' + (cfg.autoSuspend || 'n/a') + ' s while playing (Settings).</p>') + '</section>' +
+        '<section><h3>Save states</h3><div class="slots">' + r.slots.map((c, i) => '<div class="slot' + (i === S.slot ? ' sel' : '') + '" data-i="' + i + '">' + (c ? '<img class="th" alt="" src="' + c.thumb + '">' : '<div class="noimg"></div>') +
+          '<div>Slot ' + (i + 1) + (c ? ' · ' + new Date(c.at).toTimeString().slice(0, 5) : ' · empty') + '</div><div class="r"><button data-a="save">Save</button><button data-a="load"' + (c ? '' : ' disabled') + '>Load</button><button data-a="del"' + (c ? '' : ' disabled') + '>×</button></div></div>').join('') +
+        '</div><p class="mut">F5 saves, F9 loads the highlighted slot. Stored with the game and included in backups.</p></section>' +
+        '<section><h3>Backup</h3><div class="row"><button id="bkGame">Back up this game…</button></div><p class="mut">One .zip with the ROM, save, resume point, save states and settings. Drop it on this page to restore.</p></section>';
+    }
+    html += '<section><h3>Converter <span class="mut">(no game needed)</span></h3><div class="drop" id="cvDrop">Drop a <code>.sav</code>/<code>.srm</code> or <code>…SAV.8xv</code>, or <button id="cvPick">choose a file</button></div><input type="file" id="cvFile" accept=".sav,.srm,.8xv" hidden><div id="cvOut"></div></section>';
+    el.innerHTML = html;
+    $('svImportAll').onclick = () => $('svAllFile').click(); $('svAllFile').onchange = async e => { const fl = [...e.target.files]; e.target.value = ''; for (const f of fl) await importSave(f); };
+    el.querySelectorAll('[data-hr]').forEach(b => b.onclick = () => { const h = S.cur.savHist[+b.dataset.hr]; if (h) applySav(h.sav.slice(), 'the earlier save from ' + new Date(h.at).toLocaleString(), S.cur); });
+    el.querySelectorAll('[data-hx]').forEach(b => b.onclick = () => { const h = S.cur.savHist[+b.dataset.hx]; if (h) download(S.cur.name.replace(/\.[^.]*$/, '') + '-' + new Date(h.at).toISOString().slice(0, 16).replace(/[-:T]/g, '') + '.sav', h.sav); });
+    if ($('avName')) {
+      $('avName').oninput = () => { const e = T.validateSavName($('avName').value); $('avMsg').textContent = e || ''; $('avMsg').className = 'msg bad'; };
+      $('svImport').onclick = () => $('svFile').click(); $('svFile').onchange = async e => { const fl = [...e.target.files]; e.target.value = ''; for (const f of fl) await importSave(f); };
+      $('svSav').onclick = async () => { await pollSram(); download(S.cur.name.replace(/\.[^.]*$/, '') + '.sav', S.cur.sav); note('Exported .sav (' + S.cur.sav.length + ' B).', 'ok'); };
+      $('sv8xv').onclick = async () => { try { await pollSram(); const n = $('avName').value; download(n + '.8xv', T.savToAppvar(S.cur.sav, n, true)); note('Exported ' + n + '.8xv', 'ok'); } catch (e) { fail(e); } };
+      $('svClear').onclick = async () => { if (confirm('Clear the stored save for this game? The current one is kept under Earlier saves.')) { if (S.running) S.pendingApply = true; setSave(S.cur, new Uint8Array(0)); S.cur.savHist = (S.cur.savHist || []).filter(h => h.sav.length); S.cur.sav = null; S.cur.savAt = 0; await lib.putData(S.cur); renderLib(); renderSaves(); } };
+      if ($('applySave')) $('applySave').onclick = () => startGame(true);
+    }
+    if ($('susDiscard')) $('susDiscard').onclick = async () => { S.cur.suspend = null; await lib.putData(S.cur); renderLib(); renderSaves(); note('Resume point discarded.', 'ok'); };
+    if ($('bkGame')) $('bkGame').onclick = () => backup([S.cur]);
+    el.querySelectorAll('.slot').forEach(card => card.onclick = e => {
+      const i = +card.dataset.i, a = e.target.dataset.a;
+      if (a === 'save') { S.slot = i; saveSlot(i); } else if (a === 'load') { S.slot = i; loadSlot(i); }
+      else if (a === 'del') { S.cur.slots[i] = null; lib.putData(S.cur).then(renderSaves); } else { S.slot = i; renderSaves(); }
+    });
+    $('cvPick').onclick = () => $('cvFile').click(); $('cvFile').onchange = e => { if (e.target.files[0]) convert(e.target.files[0]); e.target.value = ''; };
+    const dz = $('cvDrop'); ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('over'); })); ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('over'); }));
+    dz.addEventListener('drop', e => { e.stopPropagation(); if (e.dataTransfer.files[0]) convert(e.dataTransfer.files[0]); });
+  }
+  async function convert(file) {
+    const out = $('cvOut'); out.innerHTML = '';
+    try {
+      const bytes = await readFile(file);
+      if (/\.8xv$/i.test(file.name)) {
+        const r = T.appvarToSav(bytes), n = file.name.replace(/\.8xv$/i, '') + '.sav';
+        out.innerHTML = '<p>AppVar <code>' + esc(r.name) + '</code>: ' + r.sav.length.toLocaleString() + ' B of save data, CRC32 <code>' + hex(T.crc32(r.sav), 8) + '</code>.</p><button class="pri" id="cvGo">Download ' + esc(n) + '</button>';
+        $('cvGo').onclick = () => download(n, r.sav);
+      } else {
+        const base = file.name.replace(/\.[^.]*$/, '').replace(/SAV$/i, '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 5), def = (/^[A-Z]/.test(base) ? base : 'GAME') + 'SAV';
+        out.innerHTML = '<div class="field"><label for="cvName">AppVar name</label><input type="text" id="cvName" class="mono" maxlength="8" value="' + def + '"><span class="msg bad" id="cvMsg"></span></div><button class="pri" id="cvGo">Convert to .8xv</button>';
+        $('cvGo').onclick = () => { try { const n = $('cvName').value, av = T.savToAppvar(bytes, n, true); download(n + '.8xv', av); $('cvMsg').textContent = ''; note(bytes.length + ' B save → ' + av.length + ' B AppVar ' + n, 'ok'); } catch (e) { $('cvMsg').textContent = e.message; } };
+      }
+    } catch (e) { fail(e); }
+  }
+
+  // ----------------------------------------------------- calculator (WebUSB)
+  const C = { link: null, vars: null, busy: false, msg: '', listing: false };   // listing: reading the calculator's directory is opt-in, because on some calculators it stalls part-way
+  const usbOk = () => typeof navigator !== 'undefined' && !!navigator.usb;
+  async function calcRun(label, fn) {
+    if (C.busy) return; C.busy = true; C.msg = label + '…'; renderCalc();
+    try { await fn(); C.msg = ''; } catch (e) {
+      C.msg = ''; note(label + ' failed: ' + DU.friendlyError(e), 'err');
+      if (!(e && e.code !== undefined)) { await calcDisconnect(true); note('Disconnected to leave the calculator in a clean state. Click Connect to try again.', 'info'); }   // a calculator-reported error leaves the session usable; anything else may not
+    }
+    C.busy = false; renderCalc();
+  }
+  async function calcConnect() {
+    await calcRun('Connecting', async () => {
+      const dev = await DU.requestDevice(); let link = null; const st = m => { C.msg = m; renderCalc(); };
+      try {
+        link = await DU.openWebUsb(dev, { onStatus: st, trace: t => console.log('[usb] ' + t) }); await link.connect();
+      }
+      catch (e) { if (link) await link.io.close(); else { try { await dev.close(); } catch (x) { /* ignore */ } } throw e; }
+      C.link = link; C.dev = dev; C.listing = cfg.autoList !== false; note('Connected to ' + (dev.productName || 'calculator') + '.', 'ok');
+      await calcRefresh();
+      if (C.vars && cfg.autoSync !== false) {                   // seamless: pull the saves of library games into the library
+        const recs = lib.recs.filter(r => hasVar(r.prefix.slice(0, 5)) && hasVar(savNameOf(r)));
+        if (recs.length) { const r = await calcSyncSaves(recs, true); note('Saves from the calculator: ' + (syncSummary(r) || 'nothing to do') + '.', r.skipped ? 'warn' : 'ok'); }
+      }
+    });
+  }
+  async function calcDisconnect(quiet) { const l = C.link; C.link = null; C.vars = null; if (l && l.io.close) await l.io.close(); if (!quiet) note('Calculator disconnected.', 'ok'); }
+  async function calcRefresh() { if (!C.listing) { C.vars = null; return; } C.vars = (await C.link.list()).filter(v => v.type === 0x15).sort((a, b) => a.name.localeCompare(b.name)); }
+  async function putVar(name, data, archived) {            // replaces an existing variable of the same name
+    if (C.vars ? C.vars.some(v => v.name === name) : true) await calcTry(() => C.link.del(name));   // without a listing, just try: a "not found" answer is fine
+    await C.link.put(name, data, archived);
+  }
+  // ---- one ROM at a time: which library games are on the calculator, and swapping them
+  const savNameOf = r => r.prefix.slice(0, 5) + 'SAV';
+  function planOf(rec) {                                   // AppVar names and data sizes that packRom would produce (cached)
+    const key = rec.prefix + '|' + rec.title; if (rec._planKey === key) return rec._plan;
+    let plan = null; try { const i = T.inspectRom(rec.bytes); plan = T.summarize(i, rec.prefix, rec.title, T.packPlan(i.pageLens)).files.map(f => ({ name: f.name, size: f.bytes - 76 })); } catch (e) { /* invalid prefix */ }
+    rec._planKey = key; rec._plan = plan; return plan;
+  }
+  const hasVar = n => C.vars ? C.vars.find(v => v.name === n) : { name: n, unknown: true };   // unknown listing: assume it may exist and try by name
+  async function calcTry(fn) { try { return await fn(); } catch (e) { if (e && e.code !== undefined) return null; throw e; } }   // an error reported BY the calculator (e.g. not found) leaves the link usable
+  const isInstalled = r => { const pl = planOf(r); return !!pl && !!C.vars && pl.every(f => { const v = hasVar(f.name); return v && (v.size === f.size || v.size === f.size + 2); }); };
+  const sameBytes = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  function savFromVar(name, g) {                           // decode a save AppVar fetched from the calculator; throws if it is damaged or not a TI-Boy save
+    return T.appvarToSav(T.buildAppvar(name, g.data, g.archived)).sav;
+  }
+  const stampNow = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()); };
+  function keepRawVar(name, g, why) { download(name + '-' + stampNow() + '-raw.8xv', T.buildAppvar(name, g.data, g.archived)); note(name + ' on the calculator could not be read as a save (' + why + '). Its raw AppVar was downloaded as a file, and the stored save was left alone.', 'err'); }
+  // calculator save -> library. Tracks the save both sides last agreed on (syncCrc) to tell who changed since:
+  //  only the calculator -> take it; only the library -> keep it (and offer to send it); both -> ask. The replaced save goes to Earlier saves.
+  async function mergeCalcSave(r, sav, sn, o) {
+    const crc = T.crc32(sav), label = r.title || r.name;
+    if (r.sav && sameBytes(r.sav, sav)) { if (r.syncCrc !== crc) { r.syncCrc = crc; await lib.putData(r); } return 'same'; }
+    const libChanged = !!r.sav && (r.syncCrc === undefined || T.crc32(r.sav) !== r.syncCrc), calcChanged = r.syncCrc === undefined || crc !== r.syncCrc;
+    if (r.sav && libChanged && !calcChanged) {                 // the stored save is newer than the calculator's
+      if (o.offerSend && confirm('The save stored here for "' + label + '" is newer than the one on the calculator.\n\nSend it to the calculator now?')) {
+        const a = T.parseAppvar(T.savToAppvar(r.sav, sn, true)); C.msg = 'Sending ' + sn + '…'; renderCalc(); await putVar(sn, a.data, true);
+        r.syncCrc = T.crc32(r.sav); await lib.putData(r); note('Sent the stored save for ' + label + ' to the calculator.', 'ok'); return 'sent';
+      }
+      return 'kept';
+    }
+    if (r.sav && libChanged && calcChanged && !confirm('The save for "' + label + '" changed both here and on the calculator.\n\nOK = use the calculator\'s save (the one stored here is kept under Earlier saves)\nCancel = keep the stored one (the calculator\'s copy is downloaded as a file)')) {
+      download(sn + '-' + stampNow() + '.sav', sav); note('Downloaded the calculator\'s ' + sn + ' as a file; the stored save was kept.', 'info'); return 'kept';
+    }
+    setSave(r, sav); r.syncCrc = crc; await lib.putData(r);
+    note('Backed up ' + sn + ' from the calculator into the library (' + label + ')' + (r === S.cur && S.running ? '; restart the game to load it' : '') + '.', 'ok'); return 'got';
+  }
+  async function calcBackupSaves(recs) {                   // calculator -> library, before anything is deleted
+    for (const r of recs) {
+      const sn = savNameOf(r); if (!hasVar(sn)) continue;
+      C.msg = 'Backing up ' + sn + '…'; renderCalc();
+      const g = await calcTry(() => C.link.get(sn)); if (!g) continue; let sav; try { sav = savFromVar(sn, g); } catch (e) { keepRawVar(sn, g, e.message); continue; }
+      if (cfg.exportOnSwap) { download(sn + '-' + stampNow() + '.sav', sav); note('Exported ' + sn + ' from the calculator to a file.', 'ok'); }
+      await mergeCalcSave(r, sav, sn, { offerSend: false });
+    }
+    renderLib();
+  }
+  async function calcSyncSaves(recs, auto) {                // read the save AppVars of library games from the calculator and keep them in the library
+    if (S.running) await pollSram();
+    const res = { same: 0, got: 0, kept: 0, sent: 0, skipped: 0 };
+    for (const r of recs) {
+      const sn = savNameOf(r), v = hasVar(sn); if (!v || (v.unknown && auto)) continue;
+      C.msg = 'Reading ' + sn + '…'; renderCalc();
+      const g = await calcTry(() => C.link.get(sn)); if (!g) continue;
+      let sav; try { sav = savFromVar(sn, g); } catch (e) { keepRawVar(sn, g, e.message); res.skipped++; continue; }
+      res[await mergeCalcSave(r, sav, sn, { offerSend: true })]++;
+    }
+    renderLib(); if (S.cur && cfg.tab === 'saves') renderSaves(); return res;
+  }
+  const syncSummary = r => [r.got && r.got + ' backed up', r.same && r.same + ' already up to date', r.sent && r.sent + ' sent to the calculator', r.kept && r.kept + ' kept as stored', r.skipped && r.skipped + ' unreadable'].filter(Boolean).join(', ');
+  async function calcSyncAll() {
+    await calcRun('Backing up saves', async () => {
+      await calcRefresh();
+      const recs = C.vars ? lib.recs.filter(r => hasVar(r.prefix.slice(0, 5)) && hasVar(savNameOf(r))) : (S.cur ? [S.cur] : []);
+      if (!recs.length) { note(C.vars ? 'No library game has a save on the calculator.' : 'Select a game, or list the AppVars, to back up its save.', 'info'); return; }
+      const r = await calcSyncSaves(recs, false); note('Saves: ' + (syncSummary(r) || 'nothing to do') + '.', r.skipped ? 'warn' : 'ok');
+    });
+  }
+  async function calcRemoveGames(recs) {
+    for (const r of recs) for (const n of (planOf(r) || []).map(f => f.name).concat(savNameOf(r))) if (hasVar(n)) { C.msg = 'Deleting ' + n + '…'; renderCalc(); await (C.vars ? C.link.del(n) : calcTry(() => C.link.del(n))); }
+    await calcRefresh();
+  }
+  function otherGames() {                                   // games on the calculator that are not in the library, found from the listing (<P>, <P>R00.., <P>SAV)
+    if (!C.vars) return [];
+    const names = C.vars.map(v => v.name), set = new Set(names), mine = new Set(lib.recs.map(r => r.prefix.slice(0, 5))), found = new Set();
+    for (const n of names) { const m = /^(\w{1,5})R\d\d$/.exec(n); if (m && set.has(m[1]) && !mine.has(m[1])) found.add(m[1]); }
+    return [...found].map(p => ({ prefix: p, sav: p + 'SAV', names: names.filter(n => n === p || n === p + 'SAV' || new RegExp('^' + p + 'R\\d\\d$').test(n)) }));
+  }
+  async function calcClearOthers(others) {                  // back up each foreign game's save to a file, then remove all its AppVars
+    for (const o of others) {
+      if (!o.names || o.names.includes(o.sav)) {
+        C.msg = 'Backing up ' + o.sav + '…'; renderCalc();
+        const g = await calcTry(() => C.link.get(o.sav));
+        if (g) {
+          const d = new Date(), z = n => String(n).padStart(2, '0'), stamp = d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes());
+          let sav = null; try { sav = savFromVar(o.sav, g); } catch (e) { /* not a readable TI-Boy save: the raw AppVar is downloaded instead */ }
+          if (sav) download(o.sav + '-' + stamp + '.sav', sav); else download(o.sav + '-' + stamp + '.8xv', T.buildAppvar(o.sav, g.data, g.archived));
+          note('Saved the calculator\'s ' + o.sav + ' to a file before removing it.', 'ok');
+        }
+      }
+      const del = n => { C.msg = 'Deleting ' + n + '…'; renderCalc(); return o.names ? C.link.del(n) : calcTry(async () => { await C.link.del(n); return true; }); };
+      for (const n of o.names || [o.prefix, o.sav]) await del(n);
+      if (!o.names) for (let i = 0; i < 100; i++) if (!(await del(o.prefix + 'R' + String(i).padStart(2, '0')))) break;   // no listing: delete R00, R01, … until one is not found
+    }
+  }
+  async function calcSwitchTo(rec, otherPrefix) {
+    if (!planOf(rec)) { note('Fix the AppVar prefix in the Package tab first.', 'err'); return; }
+    await calcRun('Switching calculator', async () => {
+      await calcRefresh();
+      const others = otherGames().concat(!C.vars && otherPrefix ? [{ prefix: otherPrefix, sav: otherPrefix + 'SAV', names: null }] : []);
+      if (others.length && !confirm('These games are on the calculator but not in your library:\n\n  ' + others.map(o => o.prefix).join(', ') + '\n\nTheir saves will be downloaded as files, then all their AppVars will be deleted to make room. Continue?')) return;
+      const old = C.vars ? lib.recs.filter(r => r !== rec && isInstalled(r)) : lib.recs.filter(r => r !== rec);   // no listing: clear every library game by name
+      if (C.vars && isInstalled(rec) && !old.length) { note((rec.title || rec.name) + ' is already on the calculator.', 'info'); return; }
+      if (S.running && S.cur && (old.includes(S.cur) || S.cur === rec)) await pollSram();
+      await calcClearOthers(others);
+      await calcBackupSaves([...old, rec]);               // the calculator's saves are kept before anything is removed
+      await calcRemoveGames([...old, rec]);                  // also clears the target game's own AppVars: partly written leftovers or a damaged save must not survive
+      const files = T.packRom(rec.bytes, { prefix: rec.prefix, title: rec.title });
+      const sent = [];
+      for (const f of files) { const a = T.parseAppvar(f.bytes); C.msg = 'Sending ' + a.name + '…'; renderCalc(); await putVar(a.name, a.data, true); sent.push({ name: a.name, size: a.data.length }); }
+      if (rec.sav) { const sn = savNameOf(rec), a = T.parseAppvar(T.savToAppvar(rec.sav, sn, true)); C.msg = 'Sending ' + sn + '…'; renderCalc(); await putVar(sn, a.data, true); sent.push({ name: sn, size: a.data.length }); }
+      if (rec.sav) { rec.syncCrc = T.crc32(rec.sav); await lib.putData(rec); }
+      await calcVerify(sent); await calcRefresh();
+      note('Calculator now has ' + (rec.title || rec.name) + (rec.sav ? ' with its save' : '') + (C.vars && old.length ? '; removed ' + old.map(r => r.title || r.name).join(', ') + ' (saves kept here)' : '') + '.', 'ok');
+    });
+  }
+  async function calcRemove(rec) {
+    if (!confirm('Remove "' + (rec.title || rec.name) + '" from the calculator? Its save is copied into the library first.')) return;
+    await calcRun('Removing', async () => { await calcRefresh(); await calcBackupSaves([rec]); await calcRemoveGames([rec]); note('Removed ' + (rec.title || rec.name) + ' from the calculator.', 'ok'); });
+  }
+  async function calcVerify(items) {                       // items [{name, size}]: with the variable list on, each must exist at that size (the calculator reports the 2-byte length prefix too)
+    if (!C.listing) return false;
+    await calcRefresh(); const bad = [];
+    for (const it of items) { const v = hasVar(it.name); if (!v || !(v.size === it.size || v.size === it.size + 2)) bad.push(it.name + ' (' + (v ? v.size.toLocaleString() + ' B' : 'missing') + ', sent ' + it.size.toLocaleString() + ' B)'); }
+    if (bad.length) throw Object.assign(new Error('The calculator does not hold what was sent: ' + bad.join('; ') + '. Send it again.'), { code: 'verify' });   // the link itself is fine
+    return true;
+  }
+  async function calcSendFiles(fileList) {                 // .8xv files, or .b84 / .b83 / .zip bundles of them
+    const vars = [];
+    try {
+      for (const f of fileList) {
+        const bytes = new Uint8Array(await f.arrayBuffer());
+        if (/\.(b84|b83|zip)$/i.test(f.name)) for (const e of await T.unzip(bytes)) { if (/\.8xv$/i.test(e.name)) vars.push(T.parseAppvar(e.bytes)); }
+        else if (/\.8xv$/i.test(f.name)) vars.push(T.parseAppvar(bytes));
+        else throw new Error(f.name + ' is not an .8xv file or a .b84 / .b83 / .zip bundle.');
+      }
+      for (const v of vars) { if (v.type !== 0x15) throw new Error(v.name + ' is not an AppVar (type 0x' + v.type.toString(16) + '); only AppVars can be sent here.'); if (!/^[A-Za-z0-9]{1,8}$/.test(v.name)) throw new Error('Invalid variable name: ' + v.name); }
+    } catch (e) { fail(e); return; }
+    if (!vars.length) { note('No AppVars found in the selected file(s).', 'err'); return; }
+    const total = vars.reduce((n, v) => n + v.data.length, 0);
+    if (!confirm('Send ' + vars.length + ' AppVar' + (vars.length > 1 ? 's' : '') + ' (' + kib(total) + ') to the calculator?\n\n' + vars.slice(0, 12).map(v => v.name).join(', ') + (vars.length > 12 ? ', …' : '') + '\n\nVariables with the same names are replaced.')) return;
+    await calcRun('Sending files', async () => {
+      for (const v of vars) { C.msg = 'Sending ' + v.name + '…'; renderCalc(); await putVar(v.name, v.data, v.archived !== false); }
+      const ok = await calcVerify(vars.map(v => ({ name: v.name, size: v.data.length })));
+      note('Sent ' + vars.length + ' AppVar' + (vars.length > 1 ? 's' : '') + (ok ? ' and checked them against the calculator\'s list.' : '.'), 'ok'); await calcRefresh();
+    });
+  }
+  async function calcSendRom() {
+    const r = S.cur; if (!r) return; const files = T.packRom(S.rom, { prefix: r.prefix, title: r.title });
+    await calcRun('Sending ROM', async () => {
+      const sent = []; for (const f of files) { const a = T.parseAppvar(f.bytes); C.msg = 'Sending ' + a.name + '…'; renderCalc(); await putVar(a.name, a.data, true); sent.push({ name: a.name, size: a.data.length }); }
+      const ok = await calcVerify(sent);
+      note('Sent ' + files.length + ' AppVars (' + files.map(f => f.name.replace(/\.8xv$/i, '')).join(', ') + ') to the calculator archive' + (ok ? ' and checked them against its list.' : '.'), 'ok'); await calcRefresh();
+    });
+  }
+  async function calcSendSave() {
+    const r = S.cur; if (!r || !r.sav) return; const nm = $('calcSavName').value.trim().toUpperCase();   // read before calcRun re-renders the pane
+    await calcRun('Sending save', async () => {
+      if (S.running) await pollSram();
+      const v = T.validateSavName(nm); if (v) throw new Error(v);
+      const a = T.parseAppvar(T.savToAppvar(r.sav, nm, true)); await putVar(a.name, a.data, true);
+      if (nm === savNameOf(r)) { r.syncCrc = T.crc32(r.sav); await lib.putData(r); }
+      note('Sent save ' + nm + ' (' + r.sav.length + ' B) to the calculator.', 'ok'); await calcRefresh();
+    });
+  }
+  async function calcGetSave(name) {
+    await calcRun('Receiving ' + name, async () => {
+      const g = await C.link.get(name); let sav; try { sav = savFromVar(name, g); } catch (e) { keepRawVar(name, g, e.message); return; }
+      if (!S.cur) { download(name + '.sav', sav); note('Received ' + name + ' (' + sav.length + ' B) and saved it as a file (no game is selected).', 'ok'); return; }
+      await applySav(sav, name + ' from the calculator'); if (name === savNameOf(S.cur)) { S.cur.syncCrc = T.crc32(sav); await lib.putData(S.cur); }
+    });
+  }
+  // ---- save states: <P>St<slot> plus its cartridge RAM <P>SAV (slot A, TIBoyCE's automatic state) or <P>Sv<slot>
+  const ST = window.TiboyState;
+  const contentOf = (name, g) => T.appvarToSav(T.buildAppvar(name, g.data, g.archived)).sav;   // type byte 0 = raw, 1 = LZF
+  const packContent = bytes => {                              // compressed where the packer allows it; a GBC state is larger than a save and goes raw (type 0)
+    if (bytes.length <= 32768 + 48) return T.parseAppvar(T.savToAppvar(bytes, 'PACKSAV', true)).data;
+    const out = new Uint8Array(bytes.length + 1); out.set(bytes, 1); return out;
+  };
+  async function calcGetState(slot) {
+    const r = S.cur; if (!r) return;
+    await calcRun('Loading save state ' + slot, async () => {
+      const stName = ST.slotName(r.prefix, slot), ramN = ST.ramName(r.prefix, slot), stop = m => { throw Object.assign(new Error(m), { code: 'state' }); };
+      const g = await calcTry(() => C.link.get(stName)); if (!g) stop('There is no ' + stName + ' on the calculator.');
+      let state; try { state = contentOf(stName, g); } catch (e) { stop(stName + ' could not be decoded: ' + e.message); }
+      let ram = null;
+      if (T.wasmboyRamSize(r.bytes)) {
+        const rg = await calcTry(() => C.link.get(ramN)); if (!rg) stop('The state needs ' + ramN + ', which is not on the calculator.');
+        if (ST.storedChecksum(state) !== ST.ramChecksum(rg.data)) stop(ramN + ' does not belong to ' + stName + ' (checksum differs), so TIBoyCE would reject it too.');
+        ram = contentOf(ramN, rg);
+      }
+      if (!confirm('Load ' + stName + ' into the emulator? This replaces where you are in ' + (r.title || r.name) + ' here. The current save is kept under Earlier saves.')) return;
+      if (!S.running) await startGame(true);
+      if (!S.running) stop('The game could not be started.');
+      const tmpl = await captureState(false), next = ST.toWasmboy(state, ram, tmpl.state);
+      if (ram) { setSave(r, ram.slice()); if (slot === 'A') r.syncCrc = T.crc32(ram); }
+      S.pendingApply = true;                                    // keep the SRAM poll quiet until the state is in
+      await WB.loadState(cloneState(next));
+      S.pendingApply = false; r.suspend = { state: next, thumb: tmpl.thumb, at: Date.now() }; await lib.putData(r);
+      await WB.play(); S.paused = false; lastSig = ''; pushPad(); applySpeed(); viewMsg(''); updateButtons();
+      note('Loaded ' + stName + ' from the calculator; the game continues from it.', 'ok');
+    });
+  }
+  async function calcSendState(slot) {
+    const r = S.cur; if (!r) return;
+    if (!S.running) { note('Start the game and get to the point you want first.', 'warn'); return; }
+    await calcRun('Sending save state ' + slot, async () => {
+      const stName = ST.slotName(r.prefix, slot), ramN = ST.ramName(r.prefix, slot);
+      await pollSram(); const cap = await captureState(true);
+      let ramContent = null, ramBytes = null;                  // the RAM is taken from the captured state itself, so the two always match
+      if (T.wasmboyRamSize(r.bytes)) {
+        const head = T.savFromWasmboy(r.bytes, cap.state.wasmboyMemory.cartridgeRam), tail = r.sav && r.sav.length > head.length ? r.sav.subarray(head.length) : new Uint8Array(0);   // keep RTC bytes
+        ramBytes = new Uint8Array(head.length + tail.length); ramBytes.set(head); ramBytes.set(tail, head.length); ramContent = packContent(ramBytes);
+      }
+      const state = ST.withChecksum(ST.fromWasmboy(cap.state), ramContent);
+      if (!confirm('Send this point of ' + (r.title || r.name) + ' to the calculator as ' + stName + (ramContent ? ' (with ' + ramN + ')' : '') + '?\n\nExisting variables with those names are replaced' + (ramContent ? '; the calculator\'s ' + ramN + ' is downloaded first.' : '.'))) return;
+      if (ramContent) {
+        const old = await calcTry(() => C.link.get(ramN));
+        if (old) { try { download(ramN + '-' + stampNow() + '.sav', contentOf(ramN, old)); } catch (e) { keepRawVar(ramN, old, e.message); } }
+        C.msg = 'Sending ' + ramN + '…'; renderCalc(); await putVar(ramN, ramContent, true);
+      }
+      const data = packContent(state);
+      C.msg = 'Sending ' + stName + '…'; renderCalc(); await putVar(stName, data, true);
+      if (slot === 'A' && ramBytes) { setSave(r, ramBytes); S.pendingApply = false; r.syncCrc = T.crc32(ramBytes); await lib.putData(r); }
+      await calcVerify((ramContent ? [{ name: ramN, size: ramContent.length }] : []).concat({ name: stName, size: data.length }));
+      note('Sent ' + stName + ' to the calculator. ' + (slot === 'A' ? 'TIBoyCE resumes it when the game starts (turn on Auto save state there).' : 'Load slot ' + slot + ' in TIBoyCE.'), 'ok'); await calcRefresh();
+    });
+  }
+  async function calcDelete(name) {
+    if (!confirm('Delete "' + name + '" from the calculator?')) return;
+    await calcRun('Deleting ' + name, async () => { await C.link.del(name); note('Deleted ' + name + ' from the calculator.', 'ok'); await calcRefresh(); });
+  }
+  function renderCalc() {
+    const el = $('pane-calc'); if (cfg.tab !== 'calc') return;
+    const r = S.cur, dis = C.busy ? ' disabled' : '';
+    let h = '<section><h3>USB link</h3>';
+    if (!usbOk()) h += '<p class="bad">This browser has no WebUSB. Use Chrome, Edge or another Chromium browser. Without it, download the .8xv files and send them with TI Connect CE.</p>';
+    else if (!C.link) h += '<p class="mut">Connect a TI-84 Plus CE or TI-83 Premium CE with a USB cable. Leave it on the home screen. Close TI Connect CE first: only one program can use the link.</p><div class="row"><button class="pri" id="cConnect"' + dis + '>Connect calculator…</button></div>';
+    else h += '<div class="slotrow"><div>Connected: <b>' + esc(C.dev.productName || 'calculator') + '</b></div><button id="cRefresh"' + dis + ' title="Reads the calculator\'s directory. On some calculators this stalls part-way, so it is off until you ask for it.">List AppVars</button><button id="cDisc"' + dis + '>Disconnect</button></div><div class="row" style="margin-top:8px"><button id="cSyncSaves"' + dis + ' title="Reads the save AppVars of your library games from the calculator and keeps them here">Back up calculator saves</button><button id="cSendFiles"' + dis + '>Send files…</button><span class="mut">.8xv, or a .b84 / .b83 / .zip bundle of AppVars</span><input type="file" id="cFiles" multiple accept=".8xv,.b84,.b83,.zip" hidden></div>';
+    if (C.link && !C.vars) h += '<p class="mut">The calculator\'s variable list is not read, because on some calculators it stalls. Sending, fetching, deleting and switching games all work by name without it. "List AppVars" tries it.</p>';
+    if (usbOk() && !C.link) h += '<label><input type="checkbox" id="cAutoSync"' + (cfg.autoSync !== false ? ' checked' : '') + dis + '> Back up the calculator\'s game saves into the library when connecting</label><br>';
+    if (usbOk() && !C.link) h += '<label><input type="checkbox" id="cAutoList"' + (cfg.autoList !== false ? ' checked' : '') + dis + '> Read the calculator\'s variable list when connecting (turn this off if it stalls)</label>';
+    if (C.msg) h += '<p class="mut">' + esc(C.msg) + '</p>';
+    h += '</section>';
+    if (C.link && r) {
+      const nm = r.prefix.slice(0, 5) + 'SAV', pk = (() => { try { return T.summarize(S.info, r.prefix, r.title, S.groups || (S.groups = T.packPlan(S.info.pageLens))); } catch (e) { return null; } })();
+      h += '<section><h3>' + esc(r.title || S.info.title || r.name) + '</h3>' +
+        '<div class="row"><button class="pri" id="cSwap"' + dis + (isInstalled(r) ? ' disabled title="Already on the calculator"' : '') + '>' + (isInstalled(r) ? 'On the calculator' : 'Switch calculator to this game') + (pk ? ' (' + kib(pk.total) + ')' : '') + '</button><button id="cSendRom"' + dis + ' title="Adds this game without removing the one that is installed">Send ROM only</button></div>' +
+        '<p class="mut">The calculator holds one ROM. Switching first exports the installed game\'s save (to the library, and to a file if ticked), deletes that game, then sends this game and its save.</p>' +
+        '<label><input type="checkbox" id="cExport"' + (cfg.exportOnSwap ? ' checked' : '') + '> Also download the exported save as a .sav file</label>' +
+        (C.vars ? '' : '<div class="field" style="margin-top:10px"><label for="cOther">Other game on the calculator (prefix)</label><input id="cOther" maxlength="5" placeholder="e.g. PKMC" style="width:110px"><span class="mut"> its save is downloaded, then its AppVars are deleted before switching</span></div>') + '<div class="field" style="margin-top:10px"><label for="calcSavName">Save name</label><input id="calcSavName" value="' + esc(nm) + '" maxlength="8" style="width:110px"></div>' +
+        '<div class="row"><button id="cSendSav"' + dis + (r.sav ? '' : ' disabled title="No save stored yet"') + '>Send save to calculator</button><button id="cGetSav"' + dis + '>Get save from calculator</button></div>' +
+        '<div class="row" style="margin-top:10px"><label for="cSlot">Save state</label><select id="cSlot">' + ['A', 0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => '<option value="' + k + '"' + (String(C.slot || 'A') === String(k) ? ' selected' : '') + '>' + (k === 'A' ? 'Auto (StA)' : 'Slot ' + k) + '</option>').join('') + '</select><button id="cGetState"' + dis + '>Load from calculator</button><button id="cSendState"' + dis + (S.running ? '' : ' title="Start the game first"') + '>Send to calculator</button></div>' +
+        '<p class="mut">Save states move where you are, mid-game, between TIBoyCE and this page. Experimental: sound may stay quiet until the game plays a new note.</p>' +
+        '<p class="mut">Getting a save replaces this game\'s stored save' + (S.running ? '; restart the game to load it' : '') + '. Existing variables with the same name are replaced.</p></section>';
+    } else if (C.link) h += empty('Select a game in the library to send it or its save.');
+    if (C.link && C.vars) {
+      const inst = lib.recs.filter(isInstalled);
+      h += '<section><h3>Installed game</h3>' + (inst.length ? inst.map(r => '<div class="slotrow"><div><b>' + esc(r.title || r.name) + '</b><br><span class="mut">' + esc(r.prefix) + ' · save ' + (hasVar(savNameOf(r)) ? 'on calculator' : 'none') + '</span></div><button data-rm="' + esc(r.id) + '"' + dis + '>Remove</button></div>').join('') : '<p class="mut">No library game is on the calculator.</p>') + '</section>';
+    }
+    if (C.link && C.vars) {
+      h += '<section><h3>AppVars on the calculator <span class="mut">(' + C.vars.length + ')</span></h3>' + (C.vars.length ? '<table class="kv" id="cVars">' + C.vars.map(v =>
+        '<tr><td><code>' + esc(v.name) + '</code></td><td>' + kib(v.size) + (v.archived ? ' · archive' : ' · RAM') + '</td><td>' + (/SAV$/.test(v.name) ? '<button data-g="' + esc(v.name) + '"' + dis + '>Get</button> ' : '') + '<button data-d="' + esc(v.name) + '"' + dis + '>×</button></td></tr>').join('') + '</table>' : empty('No AppVars.')) + '</section>';
+    }
+    el.innerHTML = h;
+    const on = (id, f) => { if ($(id)) $(id).onclick = f; };
+    if ($('cAutoSync')) $('cAutoSync').onchange = e => { cfg.autoSync = e.target.checked; saveCfg(); };
+    if ($('cAutoList')) $('cAutoList').onchange = e => { cfg.autoList = e.target.checked; saveCfg(); };
+    if ($('cExport')) $('cExport').onchange = e => { cfg.exportOnSwap = e.target.checked; saveCfg(); };
+    on('cSwap', () => { const op = ($('cOther') ? $('cOther').value : '').trim().toUpperCase(); calcSwitchTo(S.cur, op); }); el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => calcRemove(lib.recs.find(r => r.id === b.dataset.rm)));
+    on('cSyncSaves', calcSyncAll);
+    if ($('cSlot')) $('cSlot').onchange = e => { C.slot = e.target.value; };
+    on('cGetState', () => calcGetState($('cSlot').value)); on('cSendState', () => calcSendState($('cSlot').value));
+    on('cSendFiles', () => $('cFiles').click()); if ($('cFiles')) $('cFiles').onchange = e => { const fl = [...e.target.files]; e.target.value = ''; if (fl.length) calcSendFiles(fl); };
+    on('cConnect', calcConnect); on('cDisc', () => calcDisconnect()); on('cRefresh', async () => { C.listing = true; await calcRun('Listing AppVars', calcRefresh); if (!C.vars) C.listing = false; }); on('cSendRom', calcSendRom); on('cSendSav', calcSendSave);
+    on('cGetSav', () => calcGetSave($('calcSavName').value.trim().toUpperCase()));
+    el.querySelectorAll('[data-g]').forEach(b => b.onclick = () => calcGetSave(b.dataset.g)); el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => calcDelete(b.dataset.d));
+  }
+  if (usbOk()) { navigator.usb.addEventListener('disconnect', e => { if (C.dev && e.device === C.dev) { calcDisconnect(true); note('Calculator unplugged.', 'warn'); renderCalc(); } }); }
+
+  // --------------------------------------------------- save-state slots
+  async function saveSlot(i) {
+    if (!S.running || !S.cur) { note('Start a game first.', 'warn'); return; }
+    try { S.cur.slots[i] = await captureState(true); await lib.putData(S.cur); if (cfg.tab === 'saves') renderSaves(); note('State saved to slot ' + (i + 1) + '.', 'ok'); } catch (e) { fail(e); }
+  }
+  async function loadSlot(i) {
+    const c = S.cur && S.cur.slots[i];
+    if (!c || !S.running) { note(c ? 'Start the game first.' : 'Slot ' + (i + 1) + ' is empty.', 'warn'); return; }
+    try { await WB.loadState(cloneState(c.state)); if (!S.paused) await WB.play(); lastSig = ''; pushPad(); applySpeed(); note('Loaded state from slot ' + (i + 1) + '.', 'ok'); } catch (e) { fail(e); }
+  }
+
+  // ----------------------------------------------------- backup / restore
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const stateEntries = (dir, c) => {
+    const keys = Object.keys(c.state.wasmboyMemory), meta = { at: c.at, thumb: c.thumb, date: c.state.date, isAuto: !!c.state.isAuto, keys };
+    return [{ name: dir + '/meta.json', bytes: enc.encode(JSON.stringify(meta)) }].concat(keys.map(k => ({ name: dir + '/' + k + '.bin', bytes: new Uint8Array(c.state.wasmboyMemory[k]) })));
+  };
+  function entriesToState(map, dir) {
+    const m = map.get(dir + '/meta.json'); if (!m) return null;
+    const meta = JSON.parse(dec.decode(m)), wm = {};
+    for (const k of meta.keys) { const b = map.get(dir + '/' + k + '.bin'); if (!b) return null; wm[k] = new Uint8Array(b); }
+    return { at: meta.at, thumb: meta.thumb, state: { wasmboyMemory: wm, date: meta.date, isAuto: meta.isAuto } };
+  }
+  const dirName = r => r.name.replace(/\.[^.]*$/, '').replace(/[^A-Za-z0-9._-]+/g, '_') + '-' + r.id.split('-')[0];
+  function gameEntries(r, dir) {
+    const e = [{ name: dir + '/rom.gb', bytes: r.bytes }, { name: dir + '/game.json', bytes: enc.encode(JSON.stringify({ id: r.id, name: r.name, added: r.added, prefix: r.prefix, title: r.title, savAt: r.savAt })) }];
+    if (r.sav) e.push({ name: dir + '/save.sav', bytes: r.sav });
+    if (r.suspend) e.push(...stateEntries(dir + '/suspend', r.suspend));
+    r.slots.forEach((c, i) => { if (c) e.push(...stateEntries(dir + '/slot' + (i + 1), c)); });
+    return e;
+  }
+  async function backup(recs) {
+    if (!recs.length) { note('Nothing to back up.', 'warn'); return; }
+    if (S.running && recs.includes(S.cur)) await storeSuspend(true);          // include the very latest save and resume point
+    const entries = [{ name: 'tiboyutils.json', bytes: enc.encode(JSON.stringify({ app: 'tiboyutils', format: 1, created: new Date().toISOString(), games: recs.map(dirName) })) }];
+    for (const r of recs) entries.push(...gameEntries(r, 'games/' + dirName(r)));
+    const z = T.buildZip(entries), name = recs.length === 1 ? dirName(recs[0]) + '.tiboybackup.zip' : 'tiboyutils-library-' + new Date().toISOString().slice(0, 10) + '.zip';
+    download(name, z); note('Backup written: ' + name + ' (' + recs.length + ' game' + (recs.length > 1 ? 's' : '') + ', ' + kib(z.length) + ').', 'ok');
+  }
+  async function restoreBackup(entries) {
+    const map = new Map(entries.map(e => [e.name, e.bytes])), man = JSON.parse(dec.decode(map.get('tiboyutils.json'))), out = [];
+    for (const d of man.games || []) {
+      const base = 'games/' + d, romB = map.get(base + '/rom.gb');
+      if (!romB) { note('Backup entry ' + d + ' has no ROM; skipped.', 'warn'); continue; }
+      try { T.inspectRom(romB); } catch (e) { note('Backup entry ' + d + ': ' + e.message, 'warn'); continue; }
+      const id = T.crc32(romB).toString(16) + '-' + romB.length, gj = map.has(base + '/game.json') ? JSON.parse(dec.decode(map.get(base + '/game.json'))) : {};
+      let rec = lib.recs.find(r => r.id === id);
+      if (rec) {
+        if (!confirm('"' + rec.name + '" is already in the library. Replace its save, resume point and save states with the backup?')) continue;
+        if (S.cur === rec) await stopGame(true);
+      } else rec = { id, bytes: romB.slice(), name: gj.name || d + '.gb', added: gj.added || Date.now(), prefix: gj.prefix || 'GAME', title: gj.title || '' };
+      if (gj.prefix) rec.prefix = gj.prefix; if (gj.title != null) rec.title = gj.title;
+      rec.sav = map.has(base + '/save.sav') ? map.get(base + '/save.sav').slice() : null; rec.savAt = gj.savAt || (rec.sav ? Date.now() : 0);
+      rec.suspend = entriesToState(map, base + '/suspend'); rec.slots = [1, 2, 3, 4].map(i => entriesToState(map, base + '/slot' + i));
+      await lib.put(rec); out.push(rec);
+    }
+    lib.sort(); renderLib(); note('Restored ' + out.length + ' game' + (out.length === 1 ? '' : 's') + ' from the backup.', out.length ? 'ok' : 'warn');
+    return out;
+  }
+  $('libBackup').onclick = () => backup(lib.recs);
+
+  // ------------------------------------------------------- settings pane
+  const keyName = c => c.replace(/^Key/, '').replace(/^Arrow/, '').replace(/^Digit/, '').replace('Left', c.startsWith('Arrow') ? '←' : 'Left').replace('Right', c.startsWith('Arrow') ? '→' : 'Right').replace('Up', c.startsWith('Arrow') ? '↑' : 'Up').replace('Down', c.startsWith('Arrow') ? '↓' : 'Down');
+  function renderKeys() {
+    const gp = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
+    $('pane-keys').innerHTML = '<section><h3>Keyboard</h3>' + BTN.map(b => '<div class="keyrow"><span class="n">' + b + '</span><span class="ks">' + (keymap[b] || []).map(c => '<kbd data-b="' + b + '" data-c="' + c + '" title="Click to remove">' + esc(keyName(c)) + ' ×</kbd>').join('') + '</span><button data-add="' + b + '">' + (capture && capture.btn === b ? 'press a key…' : 'Add key') + '</button></div>').join('') +
+      '<div class="row"><button id="keyReset">Reset to defaults</button></div>' +
+      '<p class="mut">Fixed shortcuts: <kbd>Space</kbd> play/pause · <kbd>N</kbd> step frame · <kbd>R</kbd> reset · <kbd>F</kbd> fullscreen · <kbd>P</kbd> screenshot · <kbd>M</kbd> mute · hold <kbd>Tab</kbd> turbo. Esc cancels a rebind.</p></section>' +
+      '<section><h3>Gamepad</h3><p class="mut">' + (gp.length ? 'Connected: ' + esc(gp[0].id.slice(0, 60)) + '. ' : 'Press a button on a connected pad to detect it. ') + 'Fixed layout: D-pad / left stick, face buttons → A and B, Back/Select, Start, right bumper = turbo.</p></section>' +
+      '<section><h3>Behaviour</h3><label><input type="checkbox" id="optHidden"' + (cfg.pauseHidden ? ' checked' : '') + '> Pause when the page is hidden</label><br><label><input type="checkbox" id="optAsk"' + (cfg.askOnImport !== false ? ' checked' : '') + '> Ask for the calculator name and prefix when importing a ROM</label></section>' +
+      '<section><h3>Switching games</h3><label><input type="checkbox" id="optResume"' + (cfg.resume ? ' checked' : '') + '> Resume where I left off when I switch to a game</label>' +
+      '<div class="row"><label for="optAuto">Store a resume point every</label><select id="optAuto">' + [[0, 'never'], [15, '15 s'], [30, '30 s'], [60, '60 s'], [120, '2 min']].map(o => '<option value="' + o[0] + '"' + (cfg.autoSuspend === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></div>' +
+      '<p class="mut">Leaving a game always stores a resume point (the full emulator state), and so does hiding the page. 1–9 jump to the nth game, <kbd>Q</kbd> returns to the previous one.</p></section>' +
+      '<section><h3>Backup</h3><div class="row"><button id="bkAll">Back up all games…</button><button id="bkRestore">Restore from backup…</button></div><input type="file" id="bkFile" accept=".zip" hidden></section>' +
+      '<section><h3>Library</h3><div class="row"><button id="libClear">Remove all games and saves…</button></div><p class="mut">Games and saves are stored in this browser (IndexedDB) for this file location.</p></section>';
+    $('pane-keys').querySelectorAll('kbd').forEach(k => k.onclick = () => { keymap[k.dataset.b] = keymap[k.dataset.b].filter(c => c !== k.dataset.c); store('tiboyutils.keys', keymap); rebuildKeys(); renderKeys(); });
+    $('pane-keys').querySelectorAll('[data-add]').forEach(b => b.onclick = () => { capture = { btn: b.dataset.add }; renderKeys(); note('Press the key to bind to ' + b.dataset.add + ' (Esc to cancel).'); });
+    $('keyReset').onclick = () => { keymap = JSON.parse(JSON.stringify(DEFAULT_KEYS)); store('tiboyutils.keys', keymap); rebuildKeys(); renderKeys(); };
+    $('optHidden').onchange = e => { cfg.pauseHidden = e.target.checked; saveCfg(); };
+    $('optAsk').onchange = e => { cfg.askOnImport = e.target.checked; saveCfg(); };
+    $('optResume').onchange = e => { cfg.resume = e.target.checked; saveCfg(); };
+    $('optAuto').onchange = e => { cfg.autoSuspend = +e.target.value; saveCfg(); e.target.blur(); };
+    $('bkAll').onclick = () => backup(lib.recs); $('bkRestore').onclick = () => $('bkFile').click(); $('bkFile').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
+    $('libClear').onclick = async () => { if (confirm('Remove every game and save from this browser\'s library?')) { await stopGame(true); for (const r of [...lib.recs]) await lib.del(r); renderLib(); note('Library cleared.', 'ok'); } };
+  }
+  function finishCapture(code) {
+    const { btn } = capture; capture = null;
+    if (code !== 'Escape') {
+      for (const b of BTN) keymap[b] = (keymap[b] || []).filter(c => c !== code);       // a key maps to one button
+      keymap[btn].push(code); store('tiboyutils.keys', keymap); rebuildKeys(); note(keyName(code) + ' → ' + btn, 'ok');
+    }
+    renderKeys();
+  }
+
+  // ----------------------------------------------------------------- debug
+  const dbg = (function () {
+    const regions = [
+      { id: 'wram', label: 'WRAM  C000–DFFF', base: 0xC000, size: () => 0x2000, wasm: 0x4000 },
+      { id: 'vram0', label: 'VRAM bank 0  8000–9FFF', base: 0x8000, size: () => 0x2000, wasm: 0 },
+      { id: 'vram1', label: 'VRAM bank 1 (GBC)', base: 0x8000, size: () => 0x2000, wasm: 0x2000 },
+      { id: 'high', label: 'E000–FFFF: echo, OAM, I/O, HRAM (raw)', base: 0xE000, size: () => 0x2000, wasm: 0xC000 },
+      { id: 'sram', label: 'Save RAM (offset in .sav)', base: 0, size: () => (S.rom ? T.wasmboyRamSize(S.rom) : 0), wasmAbs: 'CARTRIDGE_RAM_LOCATION' },
+      { id: 'rom', label: 'ROM file (offset)', base: 0, size: () => (S.rom ? S.rom.length : 0), rom: true }
+    ];
+    $('memRegion').innerHTML = regions.map(r => '<option value="' + r.id + '">' + r.label + '</option>').join('');
+    const st = { region: regions[0], start: 0, prev: null, changed: new Map(), vramLoc: null, abs: {}, busy: false };
+    const PAGE = 512;
+    const clamp = () => { const max = Math.max(0, st.region.size() - PAGE); st.start = Math.max(0, Math.min(max, st.start - (st.start % 16))); };
+    async function constant(n) { if (st.abs[n] == null) st.abs[n] = await WB._getWasmConstant(n); return st.abs[n]; }
+    async function readRegion(r, start, len) {
+      len = Math.min(len, r.size() - start); if (len <= 0) return new Uint8Array(0);
+      if (r.rom) return S.rom.slice(start, start + len);
+      const base = r.wasmAbs ? await constant(r.wasmAbs) : (await constant('VIDEO_RAM_LOCATION')) + r.wasm;
+      return WB._getWasmMemorySection(base + start, base + start + len);
+    }
+    async function regs() {
+      const names = ['getRegisterA', 'getRegisterF', 'getRegisterB', 'getRegisterC', 'getRegisterD', 'getRegisterE', 'getRegisterH', 'getRegisterL', 'getProgramCounter', 'getStackPointer', 'getOpcodeAtProgramCounter', 'getLY', 'getScrollX', 'getScrollY'];
+      const v = await Promise.all(names.map(n => WB._runWasmExport(n, [])));
+      const [A, F, B, C, D, E, H, L, PC, SP, OP, LY, SCX, SCY] = v, flags = ['Z', 'N', 'H', 'C'].map((f, i) => (F & (0x80 >> i)) ? f : '·').join('');
+      const cell = (k, x) => '<div><span>' + k + '</span>' + x + '</div>';
+      $('regs').innerHTML = cell('AF', hex(A) + hex(F)) + cell('BC', hex(B) + hex(C)) + cell('DE', hex(D) + hex(E)) + cell('HL', hex(H) + hex(L)) + cell('SP', hex(SP, 4)) + cell('PC', hex(PC, 4)) + cell('op', hex(OP)) + cell('flags', flags) + cell('LY', LY) + cell('SCX', SCX) + cell('SCY', SCY) + cell('', '');
+    }
+    async function mem() {
+      clamp(); const r = st.region, data = await readRegion(r, st.start, PAGE), now = Date.now(), key = r.id + ':' + st.start;
+      if (st.prev && st.prevKey === key) for (let i = 0; i < data.length; i++) if (data[i] !== st.prev[i]) st.changed.set(st.start + i, now); else if (st.changed.has(st.start + i) && now - st.changed.get(st.start + i) > 1000) st.changed.delete(st.start + i);
+      else { /* unchanged */ }
+      if (st.prevKey !== key) st.changed.clear();
+      st.prev = data; st.prevKey = key;
+      let out = '';
+      for (let row = 0; row < data.length; row += 16) {
+        let h = '', a = '';
+        for (let c = 0; c < 16 && row + c < data.length; c++) {
+          const v = data[row + c], ch = v >= 32 && v < 127 ? String.fromCharCode(v) : '.', on = st.changed.has(st.start + row + c) && now - st.changed.get(st.start + row + c) <= 1000;
+          h += (on ? '<b>' + hex(v) + '</b>' : hex(v)) + ' '; a += esc(ch);
+        }
+        out += '<span class="a">' + hex(r.base + st.start + row, Math.max(4, hex(r.base + r.size() - 1, 1).length)) + '</span>  ' + h + ' ' + a + '\n';
+      }
+      $('hex').innerHTML = out || '<span class="mut">empty region</span>';
+    }
+    async function tiles() {
+      const bank = +$('tileBank').value, vram = await constant('VIDEO_RAM_LOCATION'), data = await WB._getWasmMemorySection(vram + bank * 0x2000, vram + bank * 0x2000 + 0x1800);
+      const c = $('tiles'), x = c.getContext('2d'), img = x.createImageData(128, 192), px = new Uint8Array(64), shades = [255, 170, 85, 0];
+      for (let t = 0; t < 384; t++) { T.decodeTile(data, t * 16, px); const ox = (t % 16) * 8, oy = Math.floor(t / 16) * 8; for (let i = 0; i < 64; i++) { const o = ((oy + (i >> 3)) * 128 + ox + (i & 7)) * 4, s = shades[px[i]]; img.data[o] = img.data[o + 1] = img.data[o + 2] = s; img.data[o + 3] = 255; } }
+      x.putImageData(img, 0, 0);
+    }
+    async function tick(force) {
+      if (cfg.tab !== 'more' || !S.running || st.busy) return; st.busy = true;
+      try { await Promise.all([regs(), mem(), tiles()]); } catch (e) { /* worker busy */ }
+      st.busy = false;
+    }
+    $('memRegion').onchange = () => { st.region = regions.find(r => r.id === $('memRegion').value); st.start = 0; st.prev = null; tick(true); $('memRegion').blur(); };
+    $('memPrev').onclick = () => { st.start -= PAGE; tick(true); }; $('memNext').onclick = () => { st.start += PAGE; tick(true); };
+    $('memGo').onkeydown = e => { if (e.key === 'Enter') { const a = parseInt($('memGo').value.replace(/^0x/i, ''), 16); if (!isNaN(a)) { st.start = a - st.region.base; tick(true); } } };
+    $('hex').onwheel = e => { e.preventDefault(); st.start += (e.deltaY > 0 ? 1 : -1) * 64; tick(true); };
+    $('tileBank').onchange = () => { tiles(); $('tileBank').blur(); };
+    setInterval(tick, 200);
+    return { tick, reset() { st.prev = null; st.changed.clear(); st.abs = {}; if (!S.running) { $('regs').innerHTML = ''; $('hex').textContent = 'Start a game to inspect memory.'; } }, _state: st };
+  })();
+  window.__tiboy = { S, lib, dbg, cfg };
+
+  // ------------------------------------------------------------------ init
+  (async function init() {
+    $('volume').value = cfg.volume; updateButtons(); layoutScreen(); applyAudio(); renderCart(); renderPack(); renderSaves(); renderKeys(); showTab(cfg.tab);
+    $('hex').textContent = 'Start a game to inspect memory.';
+    await lib.init(); renderLib();
+    if (lib.recs.length) note('Library: ' + lib.recs.length + ' game' + (lib.recs.length > 1 ? 's' : '') + '. Click one to play.', 'info');
+  })();
+})();
+</script>
+</body>
+</html>
