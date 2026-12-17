@@ -22,4 +22,29 @@ for y in (26,):
     for x in range(9, 23, 4): d.rectangle([x, y, x + 2, y + 1], fill=(200, 208, 200, 255))
 im.save('assets/icon-32.png')
 im.resize((512, 512), Image.NEAREST).save('assets/icon.png')
-im.save('assets/favicon.ico', sizes=[(16, 16), (32, 32)])
+
+# Favicon: drawn separately at 16x16, since shrinking the 32x32 art blurs it in a browser tab.
+PAL = {'.': (0, 0, 0, 0), 'K': K, 'B': BODY, 'H': HI, 'g': G3, 'd': G0, 'm': G1, 'r': (214, 58, 108, 255), 'w': (220, 228, 220, 255)}
+ART = ['...KKKKKKKKKK...',
+       '..KHHHHHHHHHHK..',
+       '..KHKKKKKKKKBK..',
+       '..KHKggggggKBK..',
+       '..KHKgddggmKBK..',
+       '..KHKddddgggKK..'.replace('gggKK', 'ggKBK'),
+       '..KHKgdggdgKBK..',
+       '..KHKmmmmmmKBK..',
+       '..KHKKKKKKKKBK..',
+       '..KHBBBBBBBBBK..',
+       '..KHBKBBBBrrBK..',
+       '..KHKKKBBBrrBK..',
+       '..KHBKBrrBBBBK..',
+       '..KHBBBrrBBBBK..',
+       '..KHwwBwwBwwBK..',
+       '...KKKKKKKKKK...']
+fav = Image.new('RGBA', (16, 16))
+for y, row in enumerate(ART):
+    assert len(row) == 16, (y, row)
+    for x, ch in enumerate(row): fav.putpixel((x, y), PAL[ch])
+fav.save('assets/favicon-16.png')
+fav.resize((32, 32), Image.NEAREST).save('favicon.ico', sizes=[(16, 16), (32, 32)])
+fav.resize((256, 256), Image.NEAREST).save('assets/favicon-preview.png')
