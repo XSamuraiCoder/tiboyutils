@@ -47,6 +47,8 @@
   #inspector { border-left:1px solid var(--line); background:var(--panel); display:flex; flex-direction:column; min-height:0; }
   #tabs { display:flex; border-bottom:1px solid var(--line); } #tabs button { flex:1; border:0; border-bottom:2px solid transparent; border-radius:0; background:none; padding:8px 4px; color:var(--mut); }
   #tabs button[aria-selected=true] { color:var(--fg); border-bottom-color:var(--acc); } #panes { flex:1; overflow:auto; padding:12px; }
+  dialog#ask { border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--fg); padding:16px 18px; width:min(440px,94vw); }
+  dialog#ask::backdrop { background:rgba(0,0,0,.45); } #ask h2 { margin:0 0 6px; font-size:15px; } #ask .row { justify-content:flex-end; margin-top:12px; }
   dialog#romCfg { border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--fg); padding:16px 18px; width:min(540px,94vw); }
   dialog#romCfg::backdrop { background:rgba(0,0,0,.45); }
   #romCfg h2 { margin:0 0 2px; font-size:15px; } #romCfg .field { grid-template-columns:140px 1fr; } #romCfg .sum { margin:8px 0; padding:8px; border:1px solid var(--line); border-radius:4px; background:var(--bg); }
@@ -154,6 +156,18 @@
   var gains = window.__tiboyGains = [];
   function P(o) { var c = new AC(o); try { var g = c.createGain(); g.connect(c.destination); Object.defineProperty(c, 'destination', { value: g, configurable: true }); gains.push(g); } catch (e) {} return c; }
   P.prototype = AC.prototype; window.AudioContext = P; if (window.webkitAudioContext) window.webkitAudioContext = P;
+  // WasmBoy forgets queued chunks after ~0.5 s, so when it restarts its audio clock (speed change, hiccup) new sound plays on top of
+  // chunks still queued. It plays one stream per context: whatever is still scheduled when a new chunk starts is cut there.
+  var S = window.AudioBufferSourceNode && AudioBufferSourceNode.prototype; if (!S) return;
+  var start = S.start, queued = new WeakMap();
+  S.start = function (when) {
+    var c = this.context, at = Math.max(when || 0, c.currentTime), list = (queued.get(c) || []).filter(function (q) { return q.end > at + 0.001; });
+    list.forEach(function (q) { try { q.node.stop(at); } catch (e) { /* already stopped */ } q.end = at; });
+    list = list.filter(function (q) { return q.end > c.currentTime; });
+    if (this.buffer && !this.loop) list.push({ node: this, end: at + this.buffer.duration / (this.playbackRate.value || 1) });
+    queued.set(c, list);
+    return start.apply(this, arguments);
+  };
 })();
 </script>
 <script>/*__WASMBOY__*/</script>
@@ -197,7 +211,7 @@
   // --------------------------------------------------------------- library
   // Two stores: "roms" (immutable ROM bytes + names) and "data" (everything that changes while playing: save, resume point, state slots),
   // so frequent updates never rewrite the ROM.
-  const dataOf = r => ({ id: r.id, sav: r.sav, savAt: r.savAt, suspend: r.suspend, slots: r.slots, savHist: r.savHist, syncCrc: r.syncCrc });
+  const dataOf = r => ({ id: r.id, sav: r.sav, savAt: r.savAt, suspend: r.suspend, slots: r.slots, savHist: r.savHist, syncCrc: r.syncCrc, onCalc: r.onCalc, askedCrc: r.askedCrc });
   const lib = {
     db: null, recs: [],
     async init() {
@@ -317,6 +331,7 @@
     $('gameName').textContent = (rec.title || S.info.title || rec.name) + '  ·  ' + rec.name; document.title = (rec.title || S.info.title || rec.name) + ' — tiboyutils';
     renderLib(); renderCart(); renderPack(); renderSaves(); renderCalc(); updateButtons(); dbg.reset();
     if (autostart) await startGame(); else viewMsg('Press Play to start.');
+    const left = lib.recs.find(x => x.id === S.prevId); if (left && left !== rec) askSend(left);
   }
   $('openBtn').onclick = () => $('fileIn').click();
   $('fileIn').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
@@ -486,6 +501,16 @@
     } catch (e) { return false; }
   }
   setInterval(() => { if (S.running && !S.paused) pollSram(); }, 2000);
+  // Closing: store what can still be stored, and warn if a transfer is running or the calculator is missing progress.
+  // A page can only show the browser's own prompt here; if the user stays, the in-page question follows.
+  window.addEventListener('pagehide', () => { if (S.running) { pollSram(); storeSuspend(false); } });
+  window.addEventListener('beforeunload', e => {
+    if (S.running) pollSram();
+    const r = unsent(S.cur) ? S.cur : lib.recs.find(unsent), busy = !!(C.busy && C.link);
+    if (!r && !busy) return;
+    e.preventDefault(); e.returnValue = '';
+    if (r && !busy) setTimeout(() => askSend(r), 400);
+  });
 
   // A save that is replaced (by an import, or by the calculator's copy) is kept under "Earlier saves": nothing is lost without a way back.
   function setSave(r, sav) {
@@ -723,6 +748,41 @@
     }
     C.busy = false; renderCalc();
   }
+  // ---- in-page questions, and "the calculator does not have what you just played"
+  let askQueue = Promise.resolve();
+  function ask(title, text, yes, no) {                      // resolves true / false
+    const run = () => new Promise(res => {                   // a fresh element per question: a late "close" event cannot answer the next one
+      const d = document.createElement('dialog'); d.id = 'ask';
+      d.innerHTML = '<form method="dialog"><h2>' + esc(title) + '</h2><div>' + esc(text) + '</div><div class="row"><button value="no">' + esc(no || 'Not now') + '</button><button value="yes" class="pri">' + esc(yes) + '</button></div></form>';
+      let done = false; const end = v => { if (!done) { done = true; d.remove(); res(v); } };
+      d.querySelector('[value=yes]').onclick = e => { e.preventDefault(); d.close(); end(true); };   // resolve inside the click: WebUSB's chooser needs the user gesture
+      d.onclose = () => end(false); document.body.appendChild(d); d.showModal();
+    });
+    return askQueue = askQueue.then(run, run);
+  }
+  // a library game that is on the calculator, whose save here differs from what both last agreed on
+  const unsent = r => !!(r && r.onCalc && r.sav && r.sav.length && T.crc32(r.sav) !== r.syncCrc && T.crc32(r.sav) !== r.askedCrc);
+  async function askSend(r) {
+    if (!unsent(r) || C.busy || $('ask')) return;
+    const crc = T.crc32(r.sav), name = r.title || r.name;
+    let sending = null;
+    const yes = await ask('Send your progress to the calculator?', name + ' is on your calculator, and the save here is newer (' + new Date(r.savAt).toLocaleString() + ').', C.link ? 'Send save' : 'Connect and send').then(v => { if (v) sending = sendSaveNow(r); return v; });
+    if (!yes) { r.askedCrc = crc; await lib.putData(r); } else await sending;
+  }
+  async function sendSaveNow(r) {
+    if (!C.link) { C.quietConnect = true; try { await calcConnect(); } finally { C.quietConnect = false; } if (!C.link) return; }
+    await calcRun('Sending save', async () => {
+      const sn = savNameOf(r), g = await calcTry(() => C.link.get(sn)); let res = 'kept';
+      if (g) { let theirs = null; try { theirs = savFromVar(sn, g); } catch (e) { keepRawVar(sn, g, e.message); } if (theirs) res = await mergeCalcSave(r, theirs, sn, { offerSend: false }); }   // never overwrite a changed save unasked
+      if (res !== 'kept') return;
+      const a = T.parseAppvar(T.savToAppvar(r.sav, sn, true)); C.msg = 'Sending ' + sn + '…'; renderCalc(); await putVar(sn, a.data, true);
+      r.syncCrc = T.crc32(r.sav); r.onCalc = true; await lib.putData(r); note('Sent the save for ' + (r.title || r.name) + ' to the calculator.', 'ok'); await calcRefresh();
+    });
+  }
+  async function markInstalled() {                          // remember which library games the calculator holds, to ask later even when unplugged
+    if (!C.vars) return;
+    for (const r of lib.recs) { const on = !!hasVar(r.prefix.slice(0, 5)) && !!hasVar(r.prefix.slice(0, 5) + 'R00'); if (!!r.onCalc !== on) { r.onCalc = on; await lib.putData(r); } }
+  }
   async function calcConnect() {
     await calcRun('Connecting', async () => {
       const dev = await DU.requestDevice(); let link = null; const st = m => { C.msg = m; renderCalc(); };
@@ -732,14 +792,14 @@
       catch (e) { if (link) await link.io.close(); else { try { await dev.close(); } catch (x) { /* ignore */ } } throw e; }
       C.link = link; C.dev = dev; C.listing = cfg.autoList !== false; note('Connected to ' + (dev.productName || 'calculator') + '.', 'ok');
       await calcRefresh();
-      if (C.vars && cfg.autoSync !== false) {                   // seamless: pull the saves of library games into the library
+      if (C.vars && cfg.autoSync !== false && !C.quietConnect) {                   // seamless: pull the saves of library games into the library
         const recs = lib.recs.filter(r => hasVar(r.prefix.slice(0, 5)) && hasVar(savNameOf(r)));
         if (recs.length) { const r = await calcSyncSaves(recs, true); note('Saves from the calculator: ' + (syncSummary(r) || 'nothing to do') + '.', r.skipped ? 'warn' : 'ok'); }
       }
     });
   }
   async function calcDisconnect(quiet) { const l = C.link; C.link = null; C.vars = null; if (l && l.io.close) await l.io.close(); if (!quiet) note('Calculator disconnected.', 'ok'); }
-  async function calcRefresh() { if (!C.listing) { C.vars = null; return; } C.vars = (await C.link.list()).filter(v => v.type === 0x15).sort((a, b) => a.name.localeCompare(b.name)); }
+  async function calcRefresh() { if (!C.listing) { C.vars = null; return; } C.vars = (await C.link.list()).filter(v => v.type === 0x15).sort((a, b) => a.name.localeCompare(b.name)); await markInstalled(); }
   async function putVar(name, data, archived) {            // replaces an existing variable of the same name
     if (C.vars ? C.vars.some(v => v.name === name) : true) await calcTry(() => C.link.del(name));   // without a listing, just try: a "not found" answer is fine
     await C.link.put(name, data, archived);
@@ -767,14 +827,14 @@
     if (r.sav && sameBytes(r.sav, sav)) { if (r.syncCrc !== crc) { r.syncCrc = crc; await lib.putData(r); } return 'same'; }
     const libChanged = !!r.sav && (r.syncCrc === undefined || T.crc32(r.sav) !== r.syncCrc), calcChanged = r.syncCrc === undefined || crc !== r.syncCrc;
     if (r.sav && libChanged && !calcChanged) {                 // the stored save is newer than the calculator's
-      if (o.offerSend && confirm('The save stored here for "' + label + '" is newer than the one on the calculator.\n\nSend it to the calculator now?')) {
+      if (o.offerSend && await ask('Send your progress to the calculator?', 'The save stored here for ' + label + ' is newer than the one on the calculator.', 'Send save')) {
         const a = T.parseAppvar(T.savToAppvar(r.sav, sn, true)); C.msg = 'Sending ' + sn + '…'; renderCalc(); await putVar(sn, a.data, true);
         r.syncCrc = T.crc32(r.sav); await lib.putData(r); note('Sent the stored save for ' + label + ' to the calculator.', 'ok'); return 'sent';
       }
       return 'kept';
     }
-    if (r.sav && libChanged && calcChanged && !confirm('The save for "' + label + '" changed both here and on the calculator.\n\nOK = use the calculator\'s save (the one stored here is kept under Earlier saves)\nCancel = keep the stored one (the calculator\'s copy is downloaded as a file)')) {
-      download(sn + '-' + stampNow() + '.sav', sav); note('Downloaded the calculator\'s ' + sn + ' as a file; the stored save was kept.', 'info'); return 'kept';
+    if (r.sav && libChanged && calcChanged && !(await ask('Two different saves', 'The save for ' + label + ' changed both here and on the calculator. The one you do not choose is kept (under Earlier saves, or downloaded as a file).', 'Use the calculator\'s', 'Keep the one here'))) {
+      download(sn + '-' + stampNow() + '.sav', sav); r.syncCrc = crc; await lib.putData(r); note('Downloaded the calculator\'s ' + sn + ' as a file; the stored save was kept.', 'info'); return 'kept';
     }
     setSave(r, sav); r.syncCrc = crc; await lib.putData(r);
     note('Backed up ' + sn + ' from the calculator into the library (' + label + ')' + (r === S.cur && S.running ? '; restart the game to load it' : '') + '.', 'ok'); return 'got';
@@ -811,6 +871,7 @@
     });
   }
   async function calcRemoveGames(recs) {
+    for (const r of recs) if (r.onCalc) { r.onCalc = false; await lib.putData(r); }
     for (const r of recs) for (const n of (planOf(r) || []).map(f => f.name).concat(savNameOf(r))) if (hasVar(n)) { C.msg = 'Deleting ' + n + '…'; renderCalc(); await (C.vars ? C.link.del(n) : calcTry(() => C.link.del(n))); }
     await calcRefresh();
   }
@@ -853,7 +914,7 @@
       const sent = [];
       for (const f of files) { const a = T.parseAppvar(f.bytes); C.msg = 'Sending ' + a.name + '…'; renderCalc(); await putVar(a.name, a.data, true); sent.push({ name: a.name, size: a.data.length }); }
       if (rec.sav) { const sn = savNameOf(rec), a = T.parseAppvar(T.savToAppvar(rec.sav, sn, true)); C.msg = 'Sending ' + sn + '…'; renderCalc(); await putVar(sn, a.data, true); sent.push({ name: sn, size: a.data.length }); }
-      if (rec.sav) { rec.syncCrc = T.crc32(rec.sav); await lib.putData(rec); }
+      rec.onCalc = true; if (rec.sav) rec.syncCrc = T.crc32(rec.sav); await lib.putData(rec);
       await calcVerify(sent); await calcRefresh();
       note('Calculator now has ' + (rec.title || rec.name) + (rec.sav ? ' with its save' : '') + (C.vars && old.length ? '; removed ' + old.map(r => r.title || r.name).join(', ') + ' (saves kept here)' : '') + '.', 'ok');
     });
@@ -894,6 +955,7 @@
     await calcRun('Sending ROM', async () => {
       const sent = []; for (const f of files) { const a = T.parseAppvar(f.bytes); C.msg = 'Sending ' + a.name + '…'; renderCalc(); await putVar(a.name, a.data, true); sent.push({ name: a.name, size: a.data.length }); }
       const ok = await calcVerify(sent);
+      r.onCalc = true; await lib.putData(r);
       note('Sent ' + files.length + ' AppVars (' + files.map(f => f.name.replace(/\.8xv$/i, '')).join(', ') + ') to the calculator archive' + (ok ? ' and checked them against its list.' : '.'), 'ok'); await calcRefresh();
     });
   }
@@ -1187,6 +1249,7 @@
     $('volume').value = cfg.volume; updateButtons(); layoutScreen(); applyAudio(); renderCart(); renderPack(); renderSaves(); renderKeys(); showTab(cfg.tab);
     $('hex').textContent = 'Start a game to inspect memory.';
     await lib.init(); renderLib();
+    const behind = lib.recs.find(unsent); if (behind) askSend(behind);          // progress from last time that never reached the calculator
     if (lib.recs.length) note('Library: ' + lib.recs.length + ' game' + (lib.recs.length > 1 ? 's' : '') + '. Click one to play.', 'info');
   })();
 })();

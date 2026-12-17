@@ -31,6 +31,10 @@ Tests: `node test/test.js` (set `TIBOY_C_DIR` to a built TIBoyCE `romgen`/`conve
 
 On the Calculator tab, **Load from calculator** / **Send to calculator** move a mid-game save state between TIBoyCE and the browser. Auto is `<prefix>StA` with `<prefix>SAV`; slot N is `<prefix>StN` with `<prefix>SvN`. TIBoyCE only writes and resumes `StA` with its "Auto save state" option on. The converter (`src/tbstate.js`) follows TIBoyCE's and WasmBoy 0.7.1's sources; the sound channels are not converted, so sound may stay quiet until the game plays a new note. It has been tested with the browser emulator and a mock calculator, not yet against TIBoyCE on a real one.
 
+## Not losing progress
+
+Save RAM is stored every 2 seconds, and a resume point when the page is hidden or closed. If a game that is on your calculator has progress the calculator does not have, the page asks to send it when you switch games and at your next visit. On close it can only raise the browser's own "Leave site?" prompt; if you stay, the page's question follows. It also warns while a transfer is running.
+
 ## Calculator tab
 
 - **Tabs:** Game (cartridge info and packaging), Saves, Calculator, Settings (keys and the debug tools).
