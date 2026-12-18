@@ -7,7 +7,7 @@ Licence: GPL-3.0 (it embeds WasmBoy 0.7.1, see `vendor/WASMBOY-LICENSE`).
 
 **Library and switching.** Drop `.gb`/`.gbc`/`.zip` files on the page. Games, saves, resume points and save states persist in browser storage.
 Switching games (click, `1`-`9`, or `Q` for the previous game) stores the full emulator state of the one you leave and resumes the other exactly where it stopped.
-A resume point is also stored when the page is hidden and every 30 s (Settings). `F5`/`F9` save and load a state slot (4 per game).
+A resume point is also stored when the page is hidden and every 30 s (Settings). `F5`/`F9` save and load a state slot (4 per game). On the on-screen pad a finger can slide between buttons while another stays held.
 **Backup:** "Back up all games" writes one zip (ROM, save, resume point, slots, prefix/title); drop it on the page to restore.
 
 **TIBoyCE.** Cartridge tab inspects the header. Package tab converts a ROM to TIBoyCE AppVars (`.8xv`, `.b83`, `.b84`, `.zip`); output is byte-identical to TIBoyCE's `romgen` (checked in `test/`).
@@ -29,7 +29,7 @@ Tests: `node test/test.js` (set `TIBOY_C_DIR` to a built TIBoyCE `romgen`/`conve
 
 ## Save states (experimental)
 
-On the Calculator tab, **Load from calculator** / **Send to calculator** move a mid-game save state between TIBoyCE and the browser. Auto is `<prefix>StA` with `<prefix>SAV`; slot N is `<prefix>StN` with `<prefix>SvN`. TIBoyCE only writes and resumes `StA` with its "Auto save state" option on. The converter (`src/tbstate.js`) follows TIBoyCE's and WasmBoy 0.7.1's sources; the sound channels are not converted, so sound may stay quiet until the game plays a new note. It has been tested with the browser emulator and a mock calculator, not yet against TIBoyCE on a real one.
+The Calculator tab lists the state slots the calculator holds for the game (play one, or keep it in a browser slot), and `→Calc` on a browser slot sends it. **Load from calculator** / **Send to calculator** move a mid-game save state between TIBoyCE and the browser. Auto is `<prefix>StA` with `<prefix>SAV`; slot N is `<prefix>StN` with `<prefix>SvN`. TIBoyCE only writes and resumes `StA` with its "Auto save state" option on. The converter (`src/tbstate.js`) follows TIBoyCE's and WasmBoy 0.7.1's sources; the sound channels are not converted, so sound may stay quiet until the game plays a new note. It has been tested with the browser emulator and a mock calculator, not yet against TIBoyCE on a real one.
 
 ## Not losing progress
 
@@ -64,4 +64,4 @@ The Calculator tab speaks TI's DUSB protocol directly over WebUSB (`src/dusb.js`
 
 ## Credits and license
 
-GPL-3.0 (see `LICENSE`). The emulator is [WasmBoy](https://github.com/torch2424/wasmboy) (GPL-3.0, vendored in `vendor/`). The AppVar and save-state formats follow [TIBoyCE](https://github.com/calc84maniac/tiboyce) by calc84maniac. No ROMs are included; use games you own.
+GPL-3.0 (see `LICENSE`). The emulator is [WasmBoy](https://github.com/torch2424/wasmboy) (GPL-3.0, vendored in `vendor/`; `build.js` patches two bugs in it: its own input handler overwriting the page's buttons, and a second frame loop surviving pause). Icons are Google's [Material Icons](https://github.com/marella/material-icons) (Apache-2.0). The AppVar and save-state formats follow [TIBoyCE](https://github.com/calc84maniac/tiboyce) by calc84maniac. No ROMs are included; use games you own.
