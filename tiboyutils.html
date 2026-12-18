@@ -20,6 +20,7 @@
   button { padding:4px 10px; border:1px solid var(--line); border-radius:4px; background:var(--panel); cursor:pointer; }
   button:hover:not(:disabled) { border-color:var(--acc); } button:disabled { opacity:.4; cursor:default; }
   button.pri { background:var(--acc); border-color:var(--acc); color:var(--acc-fg); }
+  option { background:var(--panel); color:var(--fg); }
   select, input[type=text], input[type=number] { padding:3px 6px; border:1px solid var(--line); border-radius:4px; background:var(--panel); }
   input[type=text], input[type=number] { min-width:0; }
   code, .mono, pre { font-family:ui-monospace, Menlo, Consolas, monospace; font-size:12px; }
@@ -99,6 +100,23 @@
   @media (max-width:640px) { #top { flex-wrap:wrap; } #gameName, #palBtn { display:none; } #app.nolib #lib, #app.noside #inspector { display:none; } }
   dialog#pal { border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--fg); padding:8px; width:min(460px,94vw); margin-top:10vh; } dialog#pal::backdrop { background:rgba(0,0,0,.35); }
   #palQ { width:100%; } #palList { list-style:none; margin:6px 0 0; padding:0; max-height:50vh; overflow:auto; } #palList li { padding:3px 8px; border-radius:4px; cursor:pointer; display:flex; justify-content:space-between; gap:8px; } #palList li.sel { background:var(--acc); color:var(--acc-fg); } #palList kbd { opacity:.7; }
+  :root[data-theme=light] { color-scheme:light; --bg:#f4f4f2; --panel:#fff; --fg:#1c1c1a; --mut:#686862; --line:#d8d8d2; --acc:#1f6f4a; --acc-fg:#fff; --bad:#b3261e; --warn:#8a5a00; --ok:#1f6f4a; --hl:#fff3c4; --view:#0e0e0d; }
+  :root[data-theme=dark] { color-scheme:dark; --bg:#151614; --panel:#1e1f1d; --fg:#e8e8e2; --mut:#9a9a92; --line:#34352f; --acc:#6fbf94; --acc-fg:#0d150f; --bad:#f28b82; --warn:#e0b050; --ok:#6fbf94; --hl:#4a4020; --view:#0e0e0d; }
+  :root[data-theme=black] { color-scheme:dark; --bg:#000; --panel:#0a0a0a; --fg:#e6e6e6; --mut:#8c8c8c; --line:#262626; --acc:#7aa2f7; --acc-fg:#05070d; --bad:#ff7b72; --warn:#e3b341; --ok:#7ee787; --hl:#33290a; --view:#000; }
+  :root[data-theme=dmg] { color-scheme:light; --bg:#c4cfa1; --panel:#d8e2b4; --fg:#1f2a14; --mut:#4c5a36; --line:#9aa876; --acc:#30621f; --acc-fg:#eef5d0; --bad:#8b2500; --warn:#6b4e00; --ok:#30621f; --hl:#eef0a0; --view:#2b331c; }
+  :root[data-theme=grape] { color-scheme:dark; --bg:#1b1530; --panel:#251d42; --fg:#ece8ff; --mut:#a79fce; --line:#3d3266; --acc:#b79bff; --acc-fg:#170f2e; --bad:#ff8fa3; --warn:#ffd166; --ok:#8ee6b0; --hl:#4b3d12; --view:#100c1f; }
+  :root[data-theme=berry] { color-scheme:light; --bg:#fbeef3; --panel:#fff7fa; --fg:#2e1620; --mut:#7d5563; --line:#ebc9d6; --acc:#b02a63; --acc-fg:#fff; --bad:#a81c1c; --warn:#8a5300; --ok:#1f6f4a; --hl:#ffe9a8; --view:#241018; }
+  :root[data-theme=amber] { color-scheme:dark; --bg:#120d04; --panel:#1b1407; --fg:#ffcc66; --mut:#b08a45; --line:#3d2e10; --acc:#ffb000; --acc-fg:#1a1000; --bad:#ff7a59; --warn:#ffd24a; --ok:#c8d96a; --hl:#4a3600; --view:#0a0702; }
+  :root[data-theme=contrast] { color-scheme:dark; --bg:#000; --panel:#000; --fg:#fff; --mut:#d0d0d0; --line:#fff; --acc:#ffe600; --acc-fg:#000; --bad:#ff6b6b; --warn:#ffb000; --ok:#4dff88; --hl:#4d4400; --view:#000; }
+  body { font-size:var(--fs,13px); }
+  #view { background:var(--view,#0e0e0d); }
+  #screen.pal { filter:url(#palFilter); }
+  #fx { position:absolute; left:50%; top:50%; width:var(--cw,160px); height:var(--ch,144px); transform:translate(-50%,-50%); pointer-events:none; }
+  #fx.scan { background:repeating-linear-gradient(to bottom, transparent 0 calc(var(--z) * .62px), rgba(0,0,0,.28) calc(var(--z) * .62px) calc(var(--z) * 1px)); }
+  #fx.grid { background:repeating-linear-gradient(to bottom, transparent 0 calc(var(--z) * 1px - 1px), rgba(0,0,0,.22) calc(var(--z) * 1px - 1px) calc(var(--z) * 1px)), repeating-linear-gradient(to right, transparent 0 calc(var(--z) * 1px - 1px), rgba(0,0,0,.22) calc(var(--z) * 1px - 1px) calc(var(--z) * 1px)); }
+  #dpadG, #abG, #ssG { zoom:var(--padz,1); }
+  #tabs { flex-wrap:wrap; }
+  input[type=color] { width:34px; height:22px; padding:0; border:1px solid var(--line); background:none; }
 </style>
 </head>
 <body>
@@ -119,7 +137,7 @@
   </aside>
 
   <main id="player">
-    <div id="view"><canvas id="screen" width="160" height="144"></canvas><div id="viewMsg">Open or drop a ROM to begin.</div></div>
+    <div id="view"><canvas id="screen" width="160" height="144"></canvas><div id="fx"></div><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="palFilter" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".299 .587 .114 0 0 .299 .587 .114 0 0 .299 .587 .114 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" id="palR"/><feFuncG type="table" id="palG"/><feFuncB type="table" id="palB"/></feComponentTransfer></filter></svg><div id="viewMsg">Open or drop a ROM to begin.</div></div>
     <div id="toolbar">
       <div class="grp"><button id="backBtn" disabled title="Switch to the game you played before this one (Q)"><span class="mi" aria-hidden="true">skip_previous</span></button><button id="playBtn" disabled title="Play"><span class="mi" aria-hidden="true">play_arrow</span></button><button id="resetBtn" disabled title="Restart the game (R); the stored save is kept"><span class="mi" aria-hidden="true">restart_alt</span></button><button id="stepBtn" disabled title="Advance one frame (N)"><span class="mi" aria-hidden="true">skip_next</span></button></div>
       <div class="grp"><label for="speed">Speed</label><select id="speed"><option value="0.5">0.5×</option><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option></select></div>
@@ -1144,6 +1162,8 @@ b.toString(10)},_getCyclesAsString:async a=>{var b=await K("getCyclesPerCycleSet
 
   // -------------------------------------------------------------- settings
   const cfg = load('tiboyutils.cfg', { autoList: true, exportOnSwap: true, resume: true, autoSuspend: 30, zoom: 'auto', filter: 'sharp', volume: 80, muted: false, speed: 1, pauseHidden: true, pad: matchMedia('(pointer: coarse)').matches, tab: 'cart', freeKB: '', fmt: '8xv' });
+  const LOOK = { theme: 'auto', accent: '', fontSize: 13, palette: 'off', effect: 'none', turbo: 3, padSize: 1, swapAB: false, keepAwake: true };
+  for (const k in LOOK) if (cfg[k] === undefined) cfg[k] = LOOK[k];
   const DEFAULT_KEYS = { UP: ['ArrowUp', 'KeyW'], DOWN: ['ArrowDown', 'KeyS'], LEFT: ['ArrowLeft', 'KeyA'], RIGHT: ['ArrowRight', 'KeyD'], A: ['KeyX', 'KeyK'], B: ['KeyZ', 'KeyJ'], SELECT: ['ShiftLeft', 'Backspace'], START: ['Enter'] };
   let keymap = load('tiboyutils.keys', JSON.parse(JSON.stringify(DEFAULT_KEYS)));
   let codeToBtn = {};
@@ -1293,17 +1313,42 @@ b.toString(10)},_getCyclesAsString:async a=>{var b=await K("getCyclesPerCycleSet
     $('resetBtn').disabled = !S.running; $('stepBtn').disabled = !S.running; $('shotBtn').disabled = !S.running; $('dbgStep').disabled = !S.running;
     $('backBtn').disabled = !(S.prevId && lib.recs.some(r => r.id === S.prevId && r !== S.cur)); updateStat(); $('muteBtn').firstElementChild.textContent = cfg.muted ? 'volume_off' : 'volume_up'; $('padBtn').classList.toggle('pri', !!cfg.pad); $('padRow').hidden = !cfg.pad;
   }
+  const THEMES = [['auto', 'Match system'], ['light', 'Light'], ['dark', 'Dark'], ['black', 'Black'], ['dmg', 'Green LCD'], ['grape', 'Grape'], ['berry', 'Berry'], ['amber', 'Amber terminal'], ['contrast', 'High contrast']];
+  const PALETTES = { off: ['As emulated'], green: ['Classic green', '#0f380f', '#306230', '#8bac0f', '#9bbc0f'], pocket: ['Pocket grey', '#1f1f1f', '#4d533c', '#8b956d', '#c4cfa1'],
+    amber: ['Amber', '#1a0e00', '#6b3d00', '#c87800', '#ffd27a'], ice: ['Ice', '#0b1a2e', '#2b5278', '#6ea8d0', '#e8f6ff'], red: ['Red on black', '#000000', '#550000', '#aa0000', '#ff3030'] };
+  function applyLook() {
+    const root = document.documentElement;
+    if (cfg.theme === 'auto') root.removeAttribute('data-theme'); else root.dataset.theme = cfg.theme;
+    if (/^#[0-9a-f]{6}$/i.test(cfg.accent)) { const n = parseInt(cfg.accent.slice(1), 16), lum = (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; root.style.setProperty('--acc', cfg.accent); root.style.setProperty('--acc-fg', lum > .55 ? '#10100e' : '#fff'); }
+    else { root.style.removeProperty('--acc'); root.style.removeProperty('--acc-fg'); }
+    root.style.setProperty('--fs', cfg.fontSize + 'px'); root.style.setProperty('--padz', cfg.padSize);
+    applyPalette();
+  }
+  function applyPalette() {                               // recolours the display only; Game Boy Color games keep their own colours
+    const pal = PALETTES[cfg.palette], on = !!(pal && pal.length > 1 && S.rom && !(S.rom[0x143] & 0x80));
+    if (on) ['palR', 'palG', 'palB'].forEach((id, ch) => $(id).setAttribute('tableValues', pal.slice(1).map(h => (parseInt(h.substr(1 + ch * 2, 2), 16) / 255).toFixed(3)).join(' ')));
+    screen.classList.toggle('pal', on);
+  }
+  let wake = null;
+  async function keepAwake() {
+    const want = cfg.keepAwake && S.running && !S.paused && !document.hidden;
+    try {
+      if (want && (!wake || wake.released) && navigator.wakeLock) wake = await navigator.wakeLock.request('screen');
+      else if (!want && wake) { const w = wake; wake = null; await w.release(); }
+    } catch (e) { /* not allowed here */ }
+  }
+  setInterval(keepAwake, 2000);
   function layoutScreen() {
     const v = $('view'); let z;
     if (cfg.zoom === 'auto') z = Math.max(1, Math.floor(Math.min(v.clientWidth / 160, v.clientHeight / 144)));
     else z = +cfg.zoom;
-    v.style.setProperty('--cw', 160 * z + 'px'); v.style.setProperty('--ch', 144 * z + 'px'); screen.classList.toggle('smooth', cfg.filter === 'smooth');
+    v.style.setProperty('--z', z); $('fx').className = z >= 3 && cfg.effect !== 'none' ? cfg.effect : ''; v.style.setProperty('--cw', 160 * z + 'px'); v.style.setProperty('--ch', 144 * z + 'px'); screen.classList.toggle('smooth', cfg.filter === 'smooth');
   }
   new ResizeObserver(layoutScreen).observe($('view'));
   document.addEventListener('fullscreenchange', layoutScreen);
 
   function applyAudio() { const v = cfg.muted ? 0 : Math.pow(cfg.volume / 100, 2); (window.__tiboyGains || []).forEach(g => { g.gain.value = v; }); }
-  const speedNow = () => S.ff ? Math.max(3, cfg.speed * 2) : cfg.speed;
+  const speedNow = () => S.ff ? Math.max(cfg.turbo, cfg.speed) : cfg.speed;
   function applySpeed() { if (S.running) WB.setSpeed(speedNow()); }
 
   // WasmBoy keys saved RAM by ROM-header bytes, and on every reload after the first it writes its last-known RAM
@@ -1368,7 +1413,7 @@ b.toString(10)},_getCyclesAsString:async a=>{var b=await K("getCyclesPerCycleSet
       if (!fresh && cfg.resume && S.cur.suspend && !S.pendingApply) {
         try { await WB.loadState(cloneState(S.cur.suspend.state)); resumed = true; } catch (e) { note('Could not restore the resume point (' + ((e && e.message) || e) + '); starting fresh.', 'warn'); }
       }
-      lastSig = ''; pushPad(); applyAudio();
+      lastSig = ''; pushPad(); applyAudio(); applyPalette();
       S.running = true; S.paused = false; S.autoPaused = false; S.pendingApply = false; S.startedAt = Date.now();
       await WB.play(); applySpeed(); viewMsg(''); dbg.reset(); renderSaves();
       note((resumed ? 'Resumed ' + S.cur.name + ' from ' + new Date(S.cur.suspend.at).toLocaleTimeString() : 'Started ' + S.cur.name), 'ok');
@@ -1393,7 +1438,7 @@ b.toString(10)},_getCyclesAsString:async a=>{var b=await K("getCyclesPerCycleSet
   }
   async function screenshot() {
     if (!S.running) return; const c = document.createElement('canvas'); c.width = 640; c.height = 576;
-    const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(screen, 0, 0, 640, 576);
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = false; if (screen.classList.contains('pal')) x.filter = 'url(#palFilter)'; x.drawImage(screen, 0, 0, 640, 576);
     c.toBlob(b => download((S.cur.name.replace(/\.[^.]*$/, '')) + '-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.png', b)); note('Screenshot saved (640×576 PNG).', 'ok');
   }
   const toggleMute = () => { cfg.muted = !cfg.muted; saveCfg(); applyAudio(); updateButtons(); };
@@ -1538,7 +1583,7 @@ b.toString(10)},_getCyclesAsString:async a=>{var b=await K("getCyclesPerCycleSet
     src.pad.clear(); let rb = false;
     for (const g of navigator.getGamepads()) {
       if (!g) continue; const p = i => g.buttons[i] && g.buttons[i].pressed, ax = g.axes[0] || 0, ay = g.axes[1] || 0;
-      if (p(1) || p(3)) src.pad.add('A'); if (p(0) || p(2)) src.pad.add('B'); if (p(8)) src.pad.add('SELECT'); if (p(9)) src.pad.add('START');
+      if (p(1) || p(3)) src.pad.add(cfg.swapAB ? 'B' : 'A'); if (p(0) || p(2)) src.pad.add(cfg.swapAB ? 'A' : 'B'); if (p(8)) src.pad.add('SELECT'); if (p(9)) src.pad.add('START');
       if (p(12) || ay < -0.5) src.pad.add('UP'); if (p(13) || ay > 0.5) src.pad.add('DOWN'); if (p(14) || ax < -0.5) src.pad.add('LEFT'); if (p(15) || ax > 0.5) src.pad.add('RIGHT'); if (p(5) || p(7)) rb = true;
     }
     ffPad = rb; setTurbo(ffKey || ffPad); pushPad();
@@ -2107,7 +2152,15 @@ b.toString(10)},_getCyclesAsString:async a=>{var b=await K("getCyclesPerCycleSet
   const keyName = c => c.replace(/^Key/, '').replace(/^Arrow/, '').replace(/^Digit/, '').replace('Left', c.startsWith('Arrow') ? '←' : 'Left').replace('Right', c.startsWith('Arrow') ? '→' : 'Right').replace('Up', c.startsWith('Arrow') ? '↑' : 'Up').replace('Down', c.startsWith('Arrow') ? '↓' : 'Down');
   function renderKeys() {
     const gp = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
-    $('pane-keys').innerHTML = '<section><h3>Keyboard</h3>' + BTN.map(b => '<div class="keyrow"><span class="n">' + b + '</span><span class="ks">' + (keymap[b] || []).map(c => '<kbd data-b="' + b + '" data-c="' + c + '" title="Click to remove">' + esc(keyName(c)) + ' ×</kbd>').join('') + '</span><button data-add="' + b + '">' + (capture && capture.btn === b ? 'press a key…' : 'Add key') + '</button></div>').join('') +
+    const pick = (id, label, list) => '<div class="row"><label for="' + id + '">' + label + '</label><select id="' + id + '">' + list.map(o => '<option value="' + o[0] + '"' + (String(cfg[id.slice(4)]) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></div>';
+    const tick = (id, label) => '<label><input type="checkbox" id="' + id + '"' + (cfg[id.slice(4)] ? ' checked' : '') + '> ' + label + '</label><br>';
+    $('pane-keys').innerHTML = '<section><h3>Theme</h3>' + pick('opt_theme', 'Theme', THEMES.map(t => [t[0], t[1]])) +
+      '<div class="row"><label for="optAccent">Accent colour</label><input type="color" id="optAccent" value="' + (cfg.accent || getComputedStyle(document.documentElement).getPropertyValue('--acc').trim().replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3')) + '"><button id="accReset"' + (cfg.accent ? '' : ' disabled') + '>Use the theme\'s</button></div>' +
+      pick('opt_fontSize', 'Text size', [[12, 'Small'], [13, 'Normal'], [15, 'Large'], [17, 'Extra large']]) + '</section>' +
+      '<section><h3>Screen</h3>' + pick('opt_palette', 'Game Boy palette', Object.keys(PALETTES).map(k => [k, PALETTES[k][0]])) + pick('opt_effect', 'Effect', [['none', 'None'], ['scan', 'Scanlines'], ['grid', 'LCD grid']]) +
+      '<p class="mut">The palette applies to original Game Boy games; Game Boy Color games keep their colours. Effects show when the picture is at least 3×.</p></section>' +
+      '<section><h3>Controls</h3>' + pick('opt_turbo', 'Turbo speed (Tab)', [[2, '2×'], [3, '3×'], [4, '4×'], [8, '8×']]) + pick('opt_padSize', 'On-screen pad size', [[0.8, 'Small'], [1, 'Normal'], [1.3, 'Large']]) + tick('opt_swapAB', 'Swap A and B on a gamepad') + tick('opt_keepAwake', 'Keep the display awake while playing') + '</section>' +
+      '<section><h3>Keyboard</h3>' + BTN.map(b => '<div class="keyrow"><span class="n">' + b + '</span><span class="ks">' + (keymap[b] || []).map(c => '<kbd data-b="' + b + '" data-c="' + c + '" title="Click to remove">' + esc(keyName(c)) + ' ×</kbd>').join('') + '</span><button data-add="' + b + '">' + (capture && capture.btn === b ? 'press a key…' : 'Add key') + '</button></div>').join('') +
       '<div class="row"><button id="keyReset">Reset to defaults</button></div>' +
       '<p class="mut">Fixed shortcuts: <kbd>Space</kbd> play/pause · <kbd>N</kbd> step frame · <kbd>R</kbd> reset · <kbd>F</kbd> fullscreen · <kbd>P</kbd> screenshot · <kbd>M</kbd> mute · hold <kbd>Tab</kbd> turbo. Esc cancels a rebind.</p></section>' +
       '<section><h3>Gamepad</h3><p class="mut">' + (gp.length ? 'Connected: ' + esc(gp[0].id.slice(0, 60)) + '. ' : 'Press a button on a connected pad to detect it. ') + 'Fixed layout: D-pad / left stick, face buttons → A and B, Back/Select, Start, right bumper = turbo.</p></section>' +
@@ -2116,10 +2169,17 @@ b.toString(10)},_getCyclesAsString:async a=>{var b=await K("getCyclesPerCycleSet
       '<div class="row"><label for="optAuto">Store a resume point every</label><select id="optAuto">' + [[0, 'never'], [15, '15 s'], [30, '30 s'], [60, '60 s'], [120, '2 min']].map(o => '<option value="' + o[0] + '"' + (cfg.autoSuspend === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></div>' +
       '<p class="mut">Leaving a game always stores a resume point (the full emulator state), and so does hiding the page. 1–9 jump to the nth game, <kbd>Q</kbd> returns to the previous one.</p></section>' +
       '<section><h3>Backup</h3><div class="row"><button id="bkAll">Back up all games…</button><button id="bkRestore">Restore from backup…</button></div><input type="file" id="bkFile" accept=".zip" hidden></section>' +
-      '<section><h3>Library</h3><div class="row"><button id="libClear">Remove all games and saves…</button></div><p class="mut">Games and saves are stored in this browser (IndexedDB) for this file location.</p></section>';
+      '<section><h3>Library</h3><div class="row"><button id="libClear">Remove all games and saves…</button><button id="setReset">Reset settings…</button></div><p class="mut">Games and saves are stored in this browser (IndexedDB) for this file location.</p></section>';
     $('pane-keys').querySelectorAll('kbd').forEach(k => k.onclick = () => { keymap[k.dataset.b] = keymap[k.dataset.b].filter(c => c !== k.dataset.c); store('tiboyutils.keys', keymap); rebuildKeys(); renderKeys(); });
     $('pane-keys').querySelectorAll('[data-add]').forEach(b => b.onclick = () => { capture = { btn: b.dataset.add }; renderKeys(); note('Press the key to bind to ' + b.dataset.add + ' (Esc to cancel).'); });
     $('keyReset').onclick = () => { keymap = JSON.parse(JSON.stringify(DEFAULT_KEYS)); store('tiboyutils.keys', keymap); rebuildKeys(); renderKeys(); };
+    const redo = () => { saveCfg(); applyLook(); layoutScreen(); };
+    $('opt_theme').onchange = e => { cfg.theme = e.target.value; cfg.accent = ''; redo(); renderKeys(); };
+    $('optAccent').oninput = e => { cfg.accent = e.target.value; redo(); $('accReset').disabled = false; };
+    $('accReset').onclick = () => { cfg.accent = ''; redo(); renderKeys(); };
+    for (const k of ['fontSize', 'palette', 'effect', 'turbo', 'padSize']) $('opt_' + k).onchange = e => { cfg[k] = typeof LOOK[k] === 'number' ? +e.target.value : e.target.value; redo(); if (S.ff) applySpeed(); e.target.blur(); };
+    for (const k of ['swapAB', 'keepAwake']) $('opt_' + k).onchange = e => { cfg[k] = e.target.checked; saveCfg(); keepAwake(); };
+    $('setReset').onclick = () => { if (!confirm('Put all settings and key bindings back to their defaults? Games and saves are kept.')) return; try { localStorage.removeItem('tiboyutils.cfg'); localStorage.removeItem('tiboyutils.keys'); } catch (e) { /* ignore */ } location.reload(); };
     $('optHidden').onchange = e => { cfg.pauseHidden = e.target.checked; saveCfg(); };
     $('optAsk').onchange = e => { cfg.askOnImport = e.target.checked; saveCfg(); };
     $('optResume').onchange = e => { cfg.resume = e.target.checked; saveCfg(); };
@@ -2231,6 +2291,7 @@ b.toString(10)},_getCyclesAsString:async a=>{var b=await K("getCyclesPerCycleSet
       a.push({ n: 'Back up calculator saves', f: () => { tab('calc')(); calcSyncAll(); } }, { n: 'Disconnect calculator', f: () => calcDisconnect() });
       if (S.cur) a.push({ n: 'Switch calculator to ' + (S.cur.title || S.cur.name), f: () => { tab('calc')(); calcSwitchTo(S.cur, ''); } });
     }
+    for (const t of THEMES) a.push({ n: 'Theme: ' + t[1], f: () => { cfg.theme = t[0]; cfg.accent = ''; saveCfg(); applyLook(); renderKeys(); } });
     a.push({ n: 'Open files…', f: () => $('fileIn').click() }, { n: 'Mute / unmute', k: 'M', f: toggleMute }, { n: 'Fullscreen', k: 'F', f: () => $('fsBtn').click() },
       { n: 'Show / hide library', k: '[', f: () => togglePanel('nolib') }, { n: 'Show / hide side panel', k: ']', f: () => togglePanel('noside') }, { n: 'Back up all games', f: () => backup(lib.recs) },
       { n: 'Game info and packaging', f: tab('game') }, { n: 'Saves and save states', f: tab('saves') }, { n: 'Calculator', f: tab('calc') }, { n: 'Settings', f: tab('more') });
@@ -2260,7 +2321,7 @@ b.toString(10)},_getCyclesAsString:async a=>{var b=await K("getCyclesPerCycleSet
 
   // ------------------------------------------------------------------ init
   (async function init() {
-    $('volume').value = cfg.volume; updateButtons(); layoutScreen(); applyAudio(); renderCart(); renderPack(); renderSaves(); renderKeys(); showTab(cfg.tab);
+    $('volume').value = cfg.volume; applyLook(); updateButtons(); layoutScreen(); applyAudio(); renderCart(); renderPack(); renderSaves(); renderKeys(); showTab(cfg.tab);
     $('hex').textContent = 'Start a game to inspect memory.';
     await lib.init(); renderLib();
     const behind = lib.recs.find(unsent); if (behind) askSend(behind);          // progress from last time that never reached the calculator

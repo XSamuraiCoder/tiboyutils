@@ -21,6 +21,8 @@ Tests: `node test/test.js` (set `TIBOY_C_DIR` to a built TIBoyCE `romgen`/`conve
 
 - **Adding a ROM** opens a small dialog first: name in the library, title shown in TIBoyCE's list, and the calculator prefix (checked live: 1–5 characters starting with a capital letter, and not already used by another game, since two games with one prefix would overwrite each other's AppVars). It shows how many AppVars and how much space the game will need. "Use defaults" takes the suggested prefix; the options to skip the dialog for the other files in a multi-file import, or to turn it off for good, are in the dialog and in Settings.
 
+**Settings and themes.** Nine themes (a dropdown in Settings) with an optional accent colour and four text sizes; colour palettes for original Game Boy games; scanline or LCD-grid effects; turbo speed, on-screen pad size, gamepad A/B swap and keep-awake. Themes are also in the Ctrl+K search.
+
 ## Saves between the calculator and WasmBoy
 
 - **On connect** (setting, on by default; needs the variable list), the save AppVar of every library game that is on the calculator is read and kept in the library. The app remembers the save both sides last agreed on, so it can tell who changed since: calculator only, it takes the calculator's; library only (say you played in the browser), it offers to send the stored save to the calculator; both, it asks. **Back up calculator saves** does the same on demand (for the selected game only, if the list is off).
